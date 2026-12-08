@@ -47,7 +47,7 @@ jobs:
         run: bun run typecheck
 
   skill:
-    name: "Skill, release check and measurement: test"
+    name: "Release check and measurement: test"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -61,4 +61,4 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Run tests
-        run: bun test ./skills ./scripts ./eval
+        run: bun test ./scripts ./eval

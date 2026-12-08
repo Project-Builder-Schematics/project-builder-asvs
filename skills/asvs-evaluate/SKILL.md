@@ -1,81 +1,129 @@
 ---
 name: asvs-evaluate
-description: Grade a codebase against OWASP ASVS 5.0 at a chosen level. Runs the pack's pbuilder evaluators for the requirements they cover, judges the rest from the code, and writes a report where every verdict says whether it comes from CLI evidence or from LLM judgment. Use when asked to evaluate, audit or grade an application against ASVS.
+description: Grade a codebase against OWASP ASVS 5.0 at a chosen level. Runs the @pbuilder/asvs evaluators for the requirements they cover, judges the rest from the code, and writes a report where every verdict says whether it comes from an evaluator (cli) or from the agent's judgment (llm). Use when asked to evaluate, audit or grade an application against ASVS, or to check its security requirements.
 ---
 
 # ASVS evaluation
 
-You grade one target codebase against OWASP ASVS 5.0. Some requirements are checked by deterministic evaluators (pbuilder evaluation schematics published as a package of their own). You judge the others by reading the code. The report must never blur the two: a reader decides how much to trust each verdict by its source.
+You grade one codebase against OWASP ASVS 5.0. Deterministic evaluators from the npm package `@pbuilder/asvs` check some requirements. You judge the others by reading the code. The report must never blur the two: a reader decides how much to trust each verdict by its source.
 
-Skill root: the directory that holds this file. The commands below run from it.
+Two generators of the same package do the mechanical work. `evidence` runs the evaluators and writes `evidence.json`. `report` combines it with your `judgments.json` and writes the report. You never write the report files yourself.
 
 ## Prerequisites
 
-- The Project Builder CLI, `builder`, on `PATH`: version 0.48 or later for a published package, 0.37 or later for a package directory.
-- `bun`, to run the scripts in `scripts/`.
-- The evaluators' package, in one of two forms:
-  - Published: its npm name, with an optional version. The script runs it with `builder validate --fetch`, which downloads it for the run and writes nothing to the target. It reads the ASVS requirements each evaluator covers from the `asvs` field of the package's `package.json` with `npm view`, so it also needs `npm` on `PATH` and an npm configuration that points `npm` at the same registry as `builder`.
-  - A directory with `project-builder.json` and `controls.json`, which lists the requirements each evaluator covers: the pack's source directory, or the published package as `builder add` installed it, at `<cache>/npm/<package>/<version>/package`. The cache is `BUILDER_CACHE_DIR` when set, otherwise `~/Library/Caches/project-builder` on macOS and `$XDG_CACHE_HOME/project-builder` (or `~/.cache/project-builder`) on Linux. For an installed package, the script uses the SDK that `builder sync` linked beside it; for a source directory, `builder` needs an `@pbuilder/sdk` from `BUILDER_SDK_ROOT` or the package's `sdk.root`.
-- A target written in JavaScript or TypeScript. The evaluators read nothing else.
+The only tool you need is the Project Builder CLI, `builder`, version 0.50 or later, on `PATH`. It downloads the package and the runtime it needs on the first run, so that run needs network access. Check with `builder --version`.
 
-Step 1 checks all of this before it grades anything. When it stops with a message that starts with `asvs:`, report the message to the user and stop. Never install anything to get past it.
+When `builder` is missing or older, stop and give the user the command for their system. Do not install it yourself.
 
-## Inputs
+- macOS or Linux: `brew install Project-Builder-Schematics/tap/pbuilder` (to upgrade: `brew upgrade pbuilder`)
+- Windows: `scoop install pbuilder`
 
-- `library` or `pack`: the evaluators' published package, `@pbuilder/asvs[@<version>]`, or its directory. Give one, not both. A version range runs its lowest published version, the one `builder sync` would pick.
-- `target`: the directory of the codebase to grade.
-- `level`: ASVS level, 1 by default. Level N includes every requirement with `L` at most N.
-- `exclude`: globs to leave out (vendored code, tests, frontend, fixtures). Ask when the target has code that should not be graded and the user named none.
+`builder` downloads the package from the npm registry that npm's configuration names, so a private registry or mirror works as it does for npm.
 
-## Step 1: CLI evidence
+The evaluators read JavaScript, TypeScript, JSX and Vue, EJS and Handlebars templates. On a project in another language they check nothing: `evidence.json` marks every covered requirement `not-scanned`, and you judge all of them.
+
+## Commands
+
+Run every command from the project root. Each takes the package as `@pbuilder/asvs`, or `@pbuilder/asvs@<version>` to pin one.
 
 ```
-bun scripts/evidence.ts --library <library> --target <target> --level <level> --exclude '<glob>' ...
+builder execute --fetch @pbuilder/asvs:evidence
+builder execute --fetch @pbuilder/asvs:report
 ```
 
-For a package directory, pass `--pack <pack>` in place of `--library <library>`. Repeat `--exclude` once per glob; each occurrence adds one. It prints JSON with `coverage` (requirements the evaluators cover, out of the level's total) and one entry per requirement with `status`:
+`--fetch` downloads the package for the run and adds nothing to the project's dependencies. When the project has its own `project-builder.json`, `--fetch` is refused (`execute_fetch_manifest_conflict`). Then run `builder add @pbuilder/asvs` once, and use the same commands without `--fetch`, for example `builder execute @pbuilder/asvs:report`. Add `--output=json` to read the result as JSON.
+
+## Step 1: Scope
+
+The scope lives in `asvs.config.json` at the project root, so every run grades the same code. All fields are optional:
+
+```json
+{
+  "level": 1,
+  "include": ["src/**"],
+  "exclude": ["test/**", "**/*.spec.ts", "scripts/**"],
+  "output": "reports/asvs"
+}
+```
+
+- `level`: 1, 2 or 3; level N grades every requirement at level N or below. 1 by default.
+- `include`: globs of the code to grade. Empty means every file.
+- `exclude`: globs to leave out, applied after `include`.
+- `output`: where the generators read and write their files. `reports/asvs` by default.
+
+`node_modules`, `dist`, `build`, `coverage`, `vendor`, `assets` and minified files are always skipped.
+
+When the file exists, use it as it is. When it does not exist and the project holds code that should not be graded, such as tests, fixtures, seed data, tooling, infrastructure or a vendored copy, propose an `exclude` list to the user and ask before writing the file. Keep the code that runs in production in scope, front end included: ASVS has front-end requirements. When the user asked for a level, write it in the file.
+
+For one run only, `--include=<glob>` and `--exclude=<glob>` add one glob each to the file's lists, for example `builder execute --fetch @pbuilder/asvs:evidence --include='src/api/**'`.
+
+## Step 2: Evidence
+
+```
+builder execute --fetch @pbuilder/asvs:evidence
+```
+
+It writes `<output>/evidence.json`: `coverage` (requirements the evaluators cover, out of the level's total), `scanned` (code files in scope) and one entry per requirement of the level with its `status`:
 
 | status | meaning | your job |
 |---|---|---|
-| `fail` | an evaluator found an error | keep it; read each finding and write a note (Step 3) when some look like false positives or sit in offline code such as migrations or scripts; never change the status |
-| `pass` | every evaluator covering it ran and found nothing | keep the status, then read the code for it (Step 2): an evaluator checks only the patterns it knows |
-| `review` | only warnings: the requirement depends on context the evaluator cannot see | judge it (Step 2), citing the findings |
+| `fail` | an evaluator found an error | final. Read each finding, and add a note when some look like false positives or sit in code no request reaches, such as migrations or scripts |
+| `pass` | every evaluator covering it ran and found nothing | read the code for it: an evaluator checks only the patterns it knows |
+| `review` | only warnings: the evaluator needs context it cannot see | judge it, citing the findings |
 | `error` | an evaluator could not run | report it; do not judge in its place |
-| `not-scanned` | the target has no JS/TS file, so the evaluators read nothing | judge it (Step 2) like `uncovered`, and say in the report that the evaluators do not support the target's language |
-| `uncovered` | no evaluator covers it | judge it (Step 2) |
+| `not-scanned` | no file in scope is in a language the evaluators read | judge it like `uncovered` |
+| `uncovered` | no evaluator covers it | judge it |
 
-A `fail` from the CLI is final. A `pass` from the CLI is final unless you cite code that violates the requirement: then the verdict is your `fail`, and the status stays `pass`. Your notes sit next to either, and you never change a status.
+When every requirement is `error`, the setup is wrong, not the project: report the error to the user and stop.
 
-## Step 2: LLM judgment
+You may also judge first and run the evidence afterwards, for example when you work through the requirements in parallel. Then judge every requirement of the level, taking the list from `catalog/asvs-5.0.0.flat.json` (each entry has `req_id`, `L`, `chapter_name` and `req_description`), and skip to Step 4: `report` runs `evidence` when `evidence.json` is missing.
 
-For each `review` and `uncovered` requirement, and each `pass` from the CLI, read the requirement text and look for the code that implements or violates it. Work chapter by chapter so related code is read once.
+## Step 3: Judgment
+
+For each `pass`, `review`, `not-scanned` and `uncovered` requirement, read the requirement text and look for the code that implements or violates it. Work chapter by chapter so related code is read once.
 
 Give one verdict:
 
 - `fail`: you found code that violates it. Cite `path:line`.
 - `pass`: you found the code that satisfies it. Cite `path:line`.
-- `not-applicable`: the application has no such feature (for example no file upload). Say what you looked for.
+- `not-applicable`: the application has no such feature, for example no file upload. Say what you looked for.
 - `cannot-determine`: it depends on runtime, deployment, configuration or process that the code does not show. Say what would settle it.
 
 Add a `confidence` of `high`, `medium` or `low`.
 
-A control the code should have and does not (no password policy check, no rate limit) is `fail`; a feature the application does not have at all is `not-applicable`. A requirement about documentation or deployment that the repository does not show is `cannot-determine`. The cases below follow from those rules:
+A control the code should have and does not (no password policy check, no rate limit) is `fail`. A feature the application does not have at all is `not-applicable`. A requirement about documentation or deployment that the repository does not show is `cannot-determine`. These cases follow from those rules:
 
 - A requirement scoped by a condition ("if reference tokens are used") is `not-applicable` when the application uses another mechanism. Name that mechanism and cite where it is set up.
 - A requirement that something must be absent (no password hints, no secret questions) is `pass` when you read the flows where it would appear, such as registration and recovery, and it is not there. Cite those flows and say what you searched for. It is `not-applicable` only when those flows do not exist.
 - A requirement about transport or infrastructure (TLS, HSTS, certificates) is judged from the code when the code configures it, for example a header it sets or a redirect to HTTPS. When only the deployment decides it, it is `cannot-determine`.
-- A requirement covers the whole application. One route or call that violates it makes it `fail`, even when others comply. Cite the violation and mention the compliant ones in the rationale. A violation is code that breaks what the requirement says. A deviation that the requirement or the standard it relies on allows is not a violation: for example, a client that only decodes an OIDC ID token it received straight from the token endpoint over TLS. Low impact does not change a `fail`; say it in `notes`.
+- A requirement covers the whole application. One route or call that violates it makes it `fail`, even when others comply. Cite the violation and mention the compliant ones in the rationale. A deviation that the requirement or the standard it relies on allows is not a violation, for example a client that only decodes an OIDC ID token it received straight from the token endpoint over TLS. Low impact does not change a `fail`; say it in `notes`.
 
-Budget: a targeted search and the files it points to are enough for `medium`. Give `high` only after reading the whole flow from entry point to sink. For a requirement that spans every route or every object access (authorization, IDOR), a `pass` is `high` only when you checked every entry point; when you sample, a `pass` is at most `medium`, and the rationale says how many entry points you checked out of how many. A `fail` does not depend on the sample: one violation read from entry point to sink is `high`. A verdict without a citation is `cannot-determine`, never `pass`. Never run the target, install its dependencies or send its code anywhere.
+Budget: a targeted search and the files it points to are enough for `medium`. Give `high` only after reading the whole flow from entry point to sink. For a requirement that spans every route or every object access (authorization, IDOR), a `pass` is `high` only when you checked every entry point; when you sample, a `pass` is at most `medium`, and the rationale says how many entry points you checked out of how many. A `fail` does not depend on the sample: one violation read from entry point to sink is `high`. A verdict without a citation is `cannot-determine`, never `pass`. Never run the project, install its dependencies or send its code anywhere.
 
-## Step 3: Report
+Write your verdicts to `<output>/judgments.json`, keyed by requirement ID:
 
-Write `asvs-L<level>.json` under `reports/<target-name>/` in the working directory, unless the user names another directory. It is the CLI report with every requirement carrying `verdict` and `source`. CLI entries keep their `status`, copy it into `verdict` and have `source: "cli"`. A CLI `pass` where you found no violation stays a CLI entry. One where you did becomes a judged entry with `verdict: "fail"`, and its `rationale` names what the evaluator does not check. Judged entries keep the CLI `status` (`review`, `uncovered`, or `pass` when you found a violation the evaluators missed) and add `verdict`, `source: "llm"`, `confidence`, `evidence` (list of `path:line - one line of explanation`) and `rationale`. Add a top-level `verdictTotals` keyed by source, then verdict. `not-applicable` and `cannot-determine` cite what you found that supports them, such as the mechanism used instead or the seed data that leaves the question open; with nothing to cite, `evidence` is `[]` and the rationale says why. Any entry may carry `notes`, one string, when you have something the verdict does not say, such as CLI findings that look like false positives or lie in offline code. Keep `target` as the CLI printed it.
+```json
+{
+  "V6.2.1": {
+    "verdict": "fail",
+    "confidence": "high",
+    "evidence": ["routes/register.ts:12 - stores the password with no length check"],
+    "rationale": "Registration and password change both accept any length; read from the route to the model."
+  },
+  "V1.2.4": { "verdict": "pass", "notes": "Two of the findings are in migrations that no request reaches." }
+}
+```
 
-The JSON is the only file you write. Then render the human views from it:
+`verdict` is required; `confidence`, `evidence` (a list of `path:line - one line of explanation`), `rationale` and `notes` are optional. `not-applicable` and `cannot-determine` cite what supports them, such as the mechanism used instead; with nothing to cite, `evidence` is `[]` and the rationale says why. For a `fail` or `error` from the evaluators, only your `notes` reach the report. For an evaluator `pass`, your verdict replaces it only when it is `fail`. Write judgments only for requirements of the level, and keep all other files in the output directory untouched. Keep any scratch files there too, never in `/tmp` or elsewhere outside the project.
+
+## Step 4: Report
 
 ```
-bun scripts/render.ts <path to asvs-L<level>.json>
+builder execute --fetch @pbuilder/asvs:report
 ```
 
-It writes `asvs-L<level>.html` and `asvs-L<level>.md` next to the JSON. Both group the requirements by the action they call for. The Markdown view also lists the candidates for the next evaluators, which are requirements no evaluator covers that you judged `fail` with high confidence, and the evaluator misses, which are CLI `pass` entries you judged `fail`. Do not edit the rendered files; fix the JSON and render again.
+It writes `asvs-L<level>.json`, `asvs-L<level>.html` and `asvs-L<level>.md` to the output directory. It stops with a message naming the problem when `judgments.json` is not valid: an unknown requirement, an unknown verdict or confidence, or invalid JSON. Fix the file and run it again. A requirement you did not judge is reported as `not-judged`; judge it and run `report` again. Pass `--refresh` to run the evaluators again when the code changed since `evidence.json` was written.
+
+Both views group the requirements by the action they call for. The Markdown view also lists the candidates for the next evaluators, which are requirements no evaluator covers that you judged `fail` with high confidence, and the evaluator misses, which are evaluator `pass` entries you judged `fail`.
+
+Tell the user the totals by source and verdict, the main failures with their citations, any `error` or `not-judged` requirement, and the paths of the three report files.
