@@ -46,6 +46,14 @@
         "path": "./xml-external-entities",
         "role": "evaluation",
         "description": "Flags XML parsers configured to resolve external entities or load DTDs"
+      },
+      "evidence": {
+        "path": "./evidence",
+        "title": "Grade a project against OWASP ASVS from the evaluators",
+        "jobs": [
+          "collect ASVS evidence"
+        ],
+        "description": "Runs every evaluator and writes evidence.json with a status per ASVS requirement"
       }
     }
   },
