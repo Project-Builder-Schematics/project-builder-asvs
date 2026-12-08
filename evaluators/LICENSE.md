@@ -1,5 +1,7 @@
 Required Notice: Copyright (c) 2026 Project Builder Schematics (https://github.com/Project-Builder-Schematics)
 
+The file `src/lib/catalog/asvs-5.0.0.flat.json`, published as `dist/lib/catalog/asvs-5.0.0.flat.json`, is not licensed under these terms. It is the OWASP Application Security Verification Standard 5.0.0, © OWASP Foundation, licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
 # PolyForm Noncommercial License 1.0.0
 
 <https://polyformproject.org/licenses/noncommercial/1.0.0>

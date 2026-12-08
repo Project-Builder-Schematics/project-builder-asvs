@@ -1,4 +1,5 @@
-<!DOCTYPE html>
+// The page render.ts fills: {{name}} placeholders, inline CSS, nothing loaded from the network.
+export const TEMPLATE = String.raw`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -127,3 +128,4 @@ footer { margin-top: 64px; border-top: 1px solid var(--line); padding-top: 16px;
 </main>
 </body>
 </html>
+`;

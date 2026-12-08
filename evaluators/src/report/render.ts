@@ -1,15 +1,14 @@
-// Renders reports/<target>/asvs-L<level>.json as a self-contained HTML page and a Markdown
-// file next to it. Usage: bun scripts/render.ts reports/<target>/asvs-L<level>.json
-import { basename, resolve } from "node:path";
+// Renders a merged report as a self-contained HTML page and as Markdown.
+const basename = (path: string) => path.replace(/\/+$/, "").split("/").pop() ?? path;
 
-type Finding = { message?: string; path?: string; range?: { start?: { line?: number } } };
-type Requirement = {
+export type Finding = { message?: string; path?: string; range?: { start?: { line?: number } } };
+export type Requirement = {
   id: string;
   chapter?: string;
   description?: string;
   status?: string;
   verdict?: string;
-  source?: string;
+  source?: string | null;
   confidence?: string | null;
   evidence?: string[] | null;
   rationale?: string | null;
@@ -17,7 +16,7 @@ type Requirement = {
   findings?: Finding[];
   notes?: string | null;
 };
-type Report = {
+export type Report = {
   standard?: string;
   level?: number | string;
   target?: string;
@@ -27,8 +26,8 @@ type Report = {
   requirements?: Requirement[];
 };
 
-export const VERDICT_ORDER = ["fail", "pass", "not-applicable", "cannot-determine", "review", "error"];
-const TONE: Record<string, string> = { fail: "bad", error: "bad", review: "warn", "cannot-determine": "warn", pass: "good" };
+export const VERDICT_ORDER = ["fail", "pass", "not-applicable", "cannot-determine", "review", "error", "not-judged"];
+const TONE: Record<string, string> = { fail: "bad", error: "bad", review: "warn", "cannot-determine": "warn", "not-judged": "warn", pass: "good" };
 
 export const esc = (value: unknown): string =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -60,7 +59,7 @@ const CONFIDENCE_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 };
 export function actionOf(r: Requirement): string {
   const verdict = verdictOf(r);
   if (verdict === "fail") return r.source === "cli" ? "confirm" : r.confidence === "high" ? "fix" : "investigate";
-  if (verdict === "review" || verdict === "error") return "investigate";
+  if (verdict === "review" || verdict === "error" || verdict === "not-judged") return "investigate";
   if (verdict === "cannot-determine") return "outside";
   return "none";
 }
@@ -243,20 +242,3 @@ export function render(report: Report, template: string, descriptions: Map<strin
   return template.replace(/\{\{(\w+)\}\}/g, (m, k) => values[k] ?? m);
 }
 
-if (import.meta.main) {
-  const input = process.argv[2];
-  if (!input) throw new Error("usage: bun scripts/render.ts reports/<target>/asvs-L<level>.json");
-  const skill = resolve(import.meta.dir, "..");
-  const file = resolve(input);
-  const report: Report = await Bun.file(file).json();
-  const template = await Bun.file(`${skill}/templates/report.html`).text();
-  const catalog: { requirements: { req_id: string; req_description: string }[] } = await Bun.file(
-    `${skill}/catalog/asvs-5.0.0.flat.json`,
-  ).json();
-  const descriptions = new Map(catalog.requirements.map((r) => [r.req_id, r.req_description]));
-  const html = file.replace(/\.json$/, ".html");
-  const md = file.replace(/\.json$/, ".md");
-  await Bun.write(html, render(report, template, descriptions, basename(file)));
-  await Bun.write(md, markdown(report, descriptions));
-  console.log(`${html}\n${md}`);
-}
