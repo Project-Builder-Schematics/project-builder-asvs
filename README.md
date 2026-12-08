@@ -63,6 +63,8 @@ Publishing runs only from the Publish workflow, dispatched by hand on `main`, in
 - no npm token, registry or tag override in the npm configuration;
 - a version the registry does not have yet. For the first release, the package must not exist yet either.
 
-## License of the catalog
+## License
 
-`skills/asvs-evaluate/catalog/asvs-5.0.0.flat.json` is the OWASP Application Security Verification Standard 5.0.0, © OWASP Foundation, licensed CC BY-SA 4.0, unchanged from the official release.
+PolyForm Noncommercial 1.0.0 (`LICENSE.md`). Noncommercial use is free, including personal use and use by charities, schools, public research organizations and government institutions. Any other use needs a separate license from Project Builder Schematics.
+
+`skills/asvs-evaluate/catalog/asvs-5.0.0.flat.json` is not under that license. It is the OWASP Application Security Verification Standard 5.0.0, © OWASP Foundation, licensed CC BY-SA 4.0, unchanged from the official release.
