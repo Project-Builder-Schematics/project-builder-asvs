@@ -43,3 +43,8 @@ test("skips a file it cannot parse and still checks the others", async () => {
   expect(error).toBeUndefined();
   expect(result?.items.map((f) => f.path)).toEqual(["lib/a.ts"]);
 });
+
+test("skips bundled libraries under assets", async () => {
+  const { result } = await run({ "frontend/src/assets/private/three.js": "crypto.createHash('md5')\n" });
+  expect(result?.items).toEqual([]);
+});

@@ -3,8 +3,9 @@ import * as react from "@pbuilder/sdk/react";
 import * as ts from "@pbuilder/sdk/typescript";
 import type { Node, SourceFile } from "ts-morph";
 
-// Third-party and generated code: findings there are not the project's to fix.
-export const IGNORED = ["**/node_modules/**", "**/*.min.js", "**/vendor/**", "**/dist/**", "**/build/**", "**/coverage/**"];
+// Third-party, generated and bundled code (front-end `assets/` folders hold bundled
+// libraries): findings there are not the project's to fix.
+export const IGNORED = ["**/node_modules/**", "**/*.min.js", "**/vendor/**", "**/dist/**", "**/build/**", "**/coverage/**", "**/assets/**"];
 export const { SyntaxKind, Node: NodeKind } = ts.astLibrary;
 
 export type Finding = {
