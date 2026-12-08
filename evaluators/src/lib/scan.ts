@@ -98,20 +98,24 @@ export const args = (node: Node): Node[] =>
   NodeKind.isCallExpression(node) || NodeKind.isNewExpression(node) ? node.getArguments() : [];
 
 const ASSIGNMENT = (kind: number) => kind >= SyntaxKind.FirstAssignment && kind <= SyntaxKind.LastAssignment;
-const reassignedCache = new WeakMap<Node, boolean>();
+// The symbol each assignment in a file writes, collected once per file: checking every
+// declaration against every assignment costs declarations × assignments, which takes
+// seconds on a large bundled file.
+const assignedCache = new WeakMap<object, Set<unknown>>();
+const assigned = (file: SourceFile): Set<unknown> => {
+  let symbols = assignedCache.get(file.compilerNode);
+  if (symbols === undefined) {
+    symbols = new Set(file.getDescendantsOfKind(SyntaxKind.BinaryExpression).flatMap((b) => {
+      const left = b.getLeft();
+      return ASSIGNMENT(b.getOperatorToken().getKind()) && NodeKind.isIdentifier(left) ? [left.getSymbol()] : [];
+    }));
+    assignedCache.set(file.compilerNode, symbols);
+  }
+  return symbols;
+};
 
 // Whether any assignment in the file writes the variable after its declaration.
-const reassigned = (declaration: Node): boolean => {
-  const cached = reassignedCache.get(declaration);
-  if (cached !== undefined) return cached;
-  const symbol = declaration.getSymbol();
-  const result = declaration.getSourceFile().getDescendantsOfKind(SyntaxKind.BinaryExpression).some((b) => {
-    const left = b.getLeft();
-    return ASSIGNMENT(b.getOperatorToken().getKind()) && NodeKind.isIdentifier(left) && left.getSymbol() === symbol;
-  });
-  reassignedCache.set(declaration, result);
-  return result;
-};
+const reassigned = (declaration: Node): boolean => assigned(declaration.getSourceFile()).has(declaration.getSymbol());
 
 // Casts and parentheses resolve to what they wrap. An identifier declared
 // `const x = <initializer>` in the same file, or `var`/`let` with an initializer and no
