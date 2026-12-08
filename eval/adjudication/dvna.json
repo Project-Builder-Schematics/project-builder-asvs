@@ -1,0 +1,196 @@
+{
+  "V1.2.2": {
+    "verdict": "tp",
+    "evidence": [
+      "core/appHandler.js:186-188",
+      "routes/app.js:48"
+    ],
+    "why": "res.redirect(req.query.url) builds the target URL entirely from untrusted data with no encoding and no protocol allow list; the text asks that only safe protocols be permitted."
+  },
+  "V1.3.1": {
+    "verdict": "fp",
+    "evidence": [
+      "core/appHandler.js:115-118",
+      "views/app/products.ejs:49-53"
+    ],
+    "why": "The app has no WYSIWYG or rich-text input; product fields come from plain form inputs and the raw rendering is an output-encoding defect (V1.2.x), not a missing sanitizer for editor HTML."
+  },
+  "V12.2.1": {
+    "verdict": "undecidable",
+    "evidence": [
+      "server.js:42",
+      "docker-compose.yml:9-10"
+    ],
+    "why": "The app listens on plain HTTP, but TLS termination by a proxy or load balancer is a deployment property the repository cannot show."
+  },
+  "V13.4.1": {
+    "verdict": "tp",
+    "evidence": [
+      "Dockerfile:9",
+      ".dockerignore:1-2"
+    ],
+    "why": "COPY . . with a .dockerignore that does not exclude .git puts source control metadata in /app, readable by the application itself."
+  },
+  "V14.2.1": {
+    "verdict": "tp",
+    "evidence": [
+      "core/authHandler.js:49",
+      "core/authHandler.js:52",
+      "core/authHandler.js:97"
+    ],
+    "why": "The password reset token and login are read from req.query on GET /resetpw, so a sensitive secret travels in the URL and query string."
+  },
+  "V14.3.1": {
+    "verdict": "tp",
+    "evidence": [
+      "routes/main.js:40-43",
+      "server.js:11-42"
+    ],
+    "why": "Logout sends no Clear-Site-Data and the app sets no cache controls or client-side cleanup, so authenticated pages remain in the browser after the session ends."
+  },
+  "V15.2.1": {
+    "verdict": "undecidable",
+    "evidence": [
+      "package.json:25",
+      "package.json:29",
+      "Dockerfile:3"
+    ],
+    "why": "Components such as node-serialize 0.0.4 and mathjs 3.10.1 are plainly outdated, but the text measures against documented remediation time frames and the repository documents none."
+  },
+  "V2.2.1": {
+    "verdict": "tp",
+    "evidence": [
+      "core/appHandler.js:10",
+      "core/appHandler.js:39",
+      "core/appHandler.js:145-148",
+      "core/appHandler.js:197"
+    ],
+    "why": "Inputs that drive security decisions (SQL login, shell address, user id, eval expression) are used with no allow list, pattern or range check."
+  },
+  "V2.2.2": {
+    "verdict": "tp",
+    "evidence": [
+      "core/appHandler.js:9-248",
+      "core/passport.js:63-77"
+    ],
+    "why": "No server-side validation exists beyond presence and equality checks; only client-side bootstrapValidator is loaded in the views."
+  },
+  "V2.3.1": {
+    "verdict": "tp",
+    "evidence": [
+      "core/authHandler.js:19-39",
+      "core/authHandler.js:49",
+      "core/authHandler.js:78"
+    ],
+    "why": "forgotPw issues no token and keeps no state, and the reset steps accept md5(login), so the request step can be skipped and the final step called directly."
+  },
+  "V3.2.1": {
+    "verdict": "fp",
+    "evidence": [
+      "server.js:13-35",
+      "core/appHandler.js:208"
+    ],
+    "why": "The requirement targets resources that a browser could render in a wrong context (user-uploaded files, APIs requested directly); the app serves no user content back, uploads are parsed in memory and JSON is sent with the correct content type, so a missing header set is not shown to break it."
+  },
+  "V3.3.1": {
+    "verdict": "tp",
+    "evidence": [
+      "server.js:23-28"
+    ],
+    "why": "The session cookie sets secure: false and keeps the default connect.sid name, so it has neither the Secure attribute nor a __Secure-/__Host- prefix."
+  },
+  "V3.4.1": {
+    "verdict": "undecidable",
+    "evidence": [
+      "server.js:11-42",
+      "docker-compose.yml:3-23"
+    ],
+    "why": "The app sends no Strict-Transport-Security header, but it only speaks HTTP and the header is normally added by the TLS-terminating layer that the repository does not define."
+  },
+  "V3.5.3": {
+    "verdict": "tp",
+    "evidence": [
+      "routes/main.js:40-43"
+    ],
+    "why": "GET /logout changes session state through a safe method with no Sec-Fetch-* validation; the impact is low (forced logout) but the text applies to state-changing functionality."
+  },
+  "V5.2.1": {
+    "verdict": "tp",
+    "evidence": [
+      "server.js:17",
+      "core/appHandler.js:217-218",
+      "core/appHandler.js:234-235"
+    ],
+    "why": "fileUpload() is mounted with no limits option and the whole upload is buffered and parsed, so there is no size cap."
+  },
+  "V5.2.2": {
+    "verdict": "tp",
+    "evidence": [
+      "core/appHandler.js:234",
+      "core/appHandler.js:217-218"
+    ],
+    "why": "The only check is the client-supplied mimetype; there is no extension or content check, and the legacy route checks nothing, while the files drive XML parsing and deserialization."
+  },
+  "V5.3.2": {
+    "verdict": "undecidable",
+    "evidence": [
+      "routes/main.js:14-20"
+    ],
+    "why": "req.params.vuln is concatenated into template names, but the file lookup happens inside views/vulnerabilities/layout, which is absent from the target, so path traversal cannot be shown or ruled out from the code."
+  },
+  "V6.2.1": {
+    "verdict": "tp",
+    "evidence": [
+      "core/passport.js:63-66",
+      "core/appHandler.js:150-153",
+      "core/authHandler.js:70-79"
+    ],
+    "why": "None of the three password-setting flows enforces a minimum length."
+  },
+  "V6.2.3": {
+    "verdict": "tp",
+    "evidence": [
+      "core/appHandler.js:150-153"
+    ],
+    "why": "userEditSubmit saves the new password after comparing it only to the confirmation and never reads or verifies the current password."
+  },
+  "V6.2.4": {
+    "verdict": "tp",
+    "evidence": [
+      "core/passport.js:63-70",
+      "core/appHandler.js:150-153",
+      "core/authHandler.js:78-79"
+    ],
+    "why": "No password-setting flow checks against a common-password list."
+  },
+  "V6.3.1": {
+    "verdict": "undecidable",
+    "evidence": [
+      "routes/main.js:51-55",
+      "server.js:11-42"
+    ],
+    "why": "The text measures against the application's security documentation, which the repository lacks, so a missing lockout cannot be judged against a stated policy."
+  },
+  "V6.4.1": {
+    "verdict": "fp",
+    "evidence": [
+      "core/authHandler.js:49"
+    ],
+    "why": "The app generates no initial passwords or activation codes (registration lets users choose a password); the md5(login) reset token is a recovery secret, which this requirement does not cover."
+  },
+  "V7.2.4": {
+    "verdict": "tp",
+    "evidence": [
+      "routes/main.js:51-55",
+      "package.json:30"
+    ],
+    "why": "Login succeeds via passport.authenticate with no session regeneration, and passport ^0.4.0 keeps the pre-login session id, so the token is not renewed on authentication."
+  },
+  "V7.4.1": {
+    "verdict": "fp",
+    "evidence": [
+      "routes/main.js:40-43"
+    ],
+    "why": "req.logout() in passport 0.4 removes the user from the session data, so the old cookie no longer authenticates anyone; the identity is invalidated at the backend even though the session record is not destroyed."
+  }
+}

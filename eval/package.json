@@ -1,0 +1,12 @@
+{
+  "name": "@pbuilder/asvs-eval",
+  "private": true,
+  "description": "Measures how well the asvs-evaluate skill grades labelled, deliberately vulnerable apps",
+  "type": "module",
+  "scripts": {
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@pbuilder/sdk": "^0.28.1"
+  }
+}

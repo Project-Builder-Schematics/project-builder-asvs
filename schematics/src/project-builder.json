@@ -1,0 +1,71 @@
+{
+  "$schema": "../node_modules/@pbuilder/sdk/schemas/project-builder.schema.json",
+  "collections": {
+    "default": {
+      "cookie-missing-secure": {
+        "path": "./cookie-missing-secure",
+        "role": "evaluation",
+        "description": "Flags cookies set without the Secure attribute or a __Host-/__Secure- prefix"
+      },
+      "cors-any-origin": {
+        "path": "./cors-any-origin",
+        "role": "evaluation",
+        "description": "Flags CORS setups that allow or reflect any origin"
+      },
+      "dynamic-code-execution": {
+        "path": "./dynamic-code-execution",
+        "role": "evaluation",
+        "description": "Flags eval, new Function and vm.run* dynamic code execution"
+      },
+      "jwt-algorithm-allowlist": {
+        "path": "./jwt-algorithm-allowlist",
+        "role": "evaluation",
+        "description": "Flags JWT verification that does not pin the accepted algorithms"
+      },
+      "secrets-in-query": {
+        "path": "./secrets-in-query",
+        "role": "evaluation",
+        "description": "Flags server code reading passwords, tokens or API keys from the query string"
+      },
+      "sql-interpolated-query": {
+        "path": "./sql-interpolated-query",
+        "role": "evaluation",
+        "description": "Flags SQL queries built by interpolating values into the query string"
+      },
+      "unsafe-html-sink": {
+        "path": "./unsafe-html-sink",
+        "role": "evaluation",
+        "description": "Flags non-literal values rendered as HTML instead of text"
+      },
+      "weak-hash": {
+        "path": "./weak-hash",
+        "role": "evaluation",
+        "description": "Flags MD5, MD4 and SHA-1 hashes and HMACs"
+      },
+      "xml-external-entities": {
+        "path": "./xml-external-entities",
+        "role": "evaluation",
+        "description": "Flags XML parsers configured to resolve external entities or load DTDs"
+      }
+    }
+  },
+  "externals": {},
+  "glob": {
+    "exclude": [
+      ".git/**"
+    ]
+  },
+  "settings": {
+    "autoInstall": true,
+    "conflictPolicy": "child-wins",
+    "depValidation": "dev",
+    "schematicCollections": [
+      "default"
+    ]
+  },
+  "skill": {
+    "enabled": false,
+    "path": ".claude/skills/pbuilder/SKILL.md"
+  },
+  "version": "1"
+}

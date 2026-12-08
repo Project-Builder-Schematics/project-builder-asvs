@@ -1,0 +1,4 @@
+node_modules/
+targets/
+reports/
+.DS_Store

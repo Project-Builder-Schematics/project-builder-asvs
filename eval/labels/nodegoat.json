@@ -1,0 +1,144 @@
+{
+  "target": "nodegoat",
+  "commit": "c5cb68a",
+  "level": 1,
+  "sources": [
+    "app/views/tutorial/a1.html",
+    "app/views/tutorial/a2.html",
+    "app/views/tutorial/a3.html",
+    "app/views/tutorial/a4.html",
+    "app/views/tutorial/a5.html",
+    "app/views/tutorial/a6.html",
+    "app/views/tutorial/a7.html",
+    "app/views/tutorial/a8.html",
+    "app/views/tutorial/a9.html",
+    "app/views/tutorial/a10.html",
+    "app/views/tutorial/redos.html",
+    "app/views/tutorial/ssrf.html",
+    "hint comments in server.js, app/routes/*.js, app/data/*.js"
+  ],
+  "fail": [
+    {
+      "id": "V1.2.1",
+      "evidence": ["server.js:137", "app/views/layout.html:75"],
+      "source": "tutorial a3.html, stored XSS on the profile form (swig autoescape disabled)",
+      "why": "Swig autoescape is switched off, so the stored first and last name are written into the HTML response unencoded."
+    },
+    {
+      "id": "V1.2.2",
+      "evidence": ["app/views/profile.html:78", "app/routes/profile.js:64"],
+      "source": "tutorial a3.html, output encoding context; hint comment in app/routes/profile.js",
+      "why": "The user-supplied first name is placed in an href without URL encoding or a protocol allowlist, so a javascript: value is accepted."
+    },
+    {
+      "id": "V1.2.4",
+      "evidence": ["app/data/allocations-dao.js:78"],
+      "source": "tutorial a1.html, NoSQL injection in the allocations threshold",
+      "why": "The threshold query parameter is concatenated into a MongoDB $where expression instead of being parsed or parameterized."
+    },
+    {
+      "id": "V1.3.2",
+      "evidence": ["app/routes/contributions.js:32", "app/routes/contributions.js:33", "app/routes/contributions.js:34"],
+      "source": "tutorial a1.html, server-side JS injection",
+      "why": "eval() runs the request body fields preTax, afterTax and roth with no sanitization."
+    },
+    {
+      "id": "V1.3.2",
+      "evidence": ["app/data/allocations-dao.js:78"],
+      "source": "tutorial a1.html, NoSQL injection / SSJS via $where",
+      "why": "The request-supplied threshold is executed as JavaScript by the MongoDB $where operator, a dynamic code execution feature with unsanitized user input."
+    },
+    {
+      "id": "V3.3.1",
+      "evidence": ["server.js:78"],
+      "source": "tutorial a3.html and a5.html, session cookie flags",
+      "why": "express-session is configured without a cookie block, so the session cookie has no Secure attribute and uses neither the __Host- nor the __Secure- prefix."
+    },
+    {
+      "id": "V3.4.1",
+      "evidence": ["server.js:68", "server.js:145"],
+      "source": "tutorial a5.html, security headers (helmet.hsts)",
+      "why": "No middleware sets Strict-Transport-Security; the helmet.hsts() fix is commented out, so no response carries the header."
+    },
+    {
+      "id": "V3.5.1",
+      "evidence": ["app/routes/index.js:48", "app/routes/index.js:52", "server.js:78"],
+      "source": "tutorial a8.html, CSRF on the profile form",
+      "why": "State-changing POST routes rely only on the session cookie; no anti-forgery token or extra header is validated (the csrf middleware is commented out)."
+    },
+    {
+      "id": "V6.2.1",
+      "evidence": ["app/routes/session.js:144"],
+      "source": "tutorial a2.html, A2-2 password guessing attacks",
+      "why": "PASS_RE is /^.{1,20}$/, which accepts passwords of 1 character, below the 8-character minimum."
+    },
+    {
+      "id": "V7.2.4",
+      "evidence": ["app/routes/session.js:116"],
+      "source": "tutorial a2.html, A2-3 session hijacking; hint comment in app/routes/session.js",
+      "why": "Login sets req.session.userId on the existing session without regenerating it, so the pre-login session token stays valid after authentication."
+    },
+    {
+      "id": "V8.2.1",
+      "evidence": ["app/routes/index.js:55", "app/routes/index.js:56"],
+      "source": "tutorial a7.html, missing function level access control",
+      "why": "The /benefits routes use only isLoggedIn, so any authenticated non-admin user can call the admin-only function."
+    },
+    {
+      "id": "V8.2.2",
+      "evidence": ["app/routes/allocations.js:16", "app/routes/index.js:63"],
+      "source": "tutorial a4.html, insecure direct object reference on /allocations/:userId",
+      "why": "The userId is taken from the URL parameter and never compared with the session user, so a user can read another user's allocations."
+    },
+    {
+      "id": "V12.2.1",
+      "evidence": ["server.js:145"],
+      "source": "tutorial a6.html, insecure HTTP connection",
+      "why": "The app serves only through http.createServer; the https.createServer fix is commented out, so client-server traffic is unencrypted."
+    }
+  ],
+  "uncertain": [
+    {
+      "id": "V11.4.1",
+      "evidence": ["app/data/user-dao.js:25", "app/data/user-dao.js:61"],
+      "source": "tutorial a2.html, passwords not hashed",
+      "why": "Passwords are stored and compared in plaintext; no L1 requirement covers password storage directly (the hashing ones are L2), and V11.4.1 only speaks of hash functions that are used."
+    },
+    {
+      "id": "V6.3.1",
+      "evidence": ["app/routes/session.js:53", "app/routes/session.js:58"],
+      "source": "tutorial a2.html, additional measures (account disabling after failed attempts)",
+      "why": "Login has no throttling or lockout, but V6.3.1 is measured against the app's own security documentation, which does not define such controls."
+    },
+    {
+      "id": "V6.3.2",
+      "evidence": ["artifacts/db-reset.js:15", "artifacts/db-reset.js:18"],
+      "source": "tutorial a7.html names the admin / Admin_123 account",
+      "why": "A default admin account is seeded, but the tutorial presents it as the demo admin and not as a documented flaw, and the seed script is not application runtime code."
+    },
+    {
+      "id": "V2.2.1",
+      "evidence": ["app/routes/index.js:72"],
+      "source": "tutorial a10.html, unvalidated redirects",
+      "why": "The redirect target comes straight from the query string; V2.2.1 on security-relevant input is the closest L1 text but it does not name redirects."
+    },
+    {
+      "id": "V2.2.1",
+      "evidence": ["app/routes/research.js:15"],
+      "source": "tutorial ssrf.html, server-side request forgery on /research",
+      "why": "The fetched URL is built from url and symbol parameters without an allowlist; no L1 text names SSRF for URLs (V5.3.2 covers it only for file paths)."
+    },
+    {
+      "id": "V2.2.1",
+      "evidence": ["app/routes/profile.js:59"],
+      "source": "tutorial redos.html, ReDoS in the bank routing regex",
+      "why": "The input is validated, but with a regex that backtracks catastrophically; this is a validation-quality or denial-of-service issue that V2.2.1 does not name."
+    },
+    {
+      "id": "V15.2.1",
+      "evidence": ["package.json:17", "package.json:22"],
+      "source": "tutorial a9.html, components with known vulnerabilities",
+      "why": "marked 0.3.5 and swig are old and unmaintained, but V15.2.1 depends on a documented remediation time frame that the project does not define."
+    }
+  ]
+}

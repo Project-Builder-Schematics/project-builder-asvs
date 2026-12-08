@@ -1,0 +1,32 @@
+{
+  "standard": "OWASP ASVS 5.0.0",
+  "evaluations": {
+    "default:sql-interpolated-query": [
+      "V1.2.4"
+    ],
+    "default:dynamic-code-execution": [
+      "V1.3.2"
+    ],
+    "default:cors-any-origin": [
+      "V3.4.2"
+    ],
+    "default:jwt-algorithm-allowlist": [
+      "V9.1.2"
+    ],
+    "default:weak-hash": [
+      "V11.4.1"
+    ],
+    "default:cookie-missing-secure": [
+      "V3.3.1"
+    ],
+    "default:xml-external-entities": [
+      "V1.5.1"
+    ],
+    "default:unsafe-html-sink": [
+      "V3.2.2"
+    ],
+    "default:secrets-in-query": [
+      "V14.2.1"
+    ]
+  }
+}

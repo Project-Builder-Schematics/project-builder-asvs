@@ -1,0 +1,123 @@
+{
+  "V1.2.3": {
+    "verdict": "fp",
+    "evidence": [
+      "app/views/layout.html:125",
+      "config/env/all.js:12"
+    ],
+    "why": "No JavaScript or JSON is built from user data anywhere; the cited script entries come from static config and the cited allocations.html:15 is an HTML form attribute, which is an HTML-context issue, not JS/JSON construction."
+  },
+  "V1.3.1": {
+    "verdict": "tp",
+    "evidence": [
+      "server.js:126-128",
+      "app/views/memos.html:31",
+      "package.json:17"
+    ],
+    "why": "Untrusted user markdown is rendered to HTML with swig autoescape off and only marked 0.3.5's own deprecated sanitize option, which is not a well-known sanitization library and is bypassable in that version."
+  },
+  "V2.2.1": {
+    "verdict": "tp",
+    "evidence": [
+      "app/routes/contributions.js:32-34",
+      "app/data/allocations-dao.js:78",
+      "app/routes/benefits.js:30-35"
+    ],
+    "why": "Contribution percentages, the allocation threshold and the benefit target/date drive business decisions and are used via eval/$where or directly with no allow-list or structure validation."
+  },
+  "V3.2.1": {
+    "verdict": "tp",
+    "evidence": [
+      "app/routes/research.js:18-27",
+      "server.js:68-132"
+    ],
+    "why": "The research route replays an attacker-chosen remote body as text/html in the app origin, and the app sets no nosniff, CSP sandbox, attachment disposition or Sec-Fetch checks (helmet/dont-sniff-mimetype are never required)."
+  },
+  "V3.5.3": {
+    "verdict": "fp",
+    "evidence": [
+      "app/routes/index.js:41",
+      "app/routes/index.js:76",
+      "app/routes/index.js:48",
+      "app/routes/index.js:52",
+      "app/routes/index.js:56",
+      "app/routes/index.js:67"
+    ],
+    "why": "Every sensitive function (profile, contributions, benefits, memos) is POST; GET /logout is not sensitive functionality in the requirement's sense and GET /research is a read-style fetch, not a state change."
+  },
+  "V4.1.1": {
+    "verdict": "tp",
+    "evidence": [
+      "app/routes/research.js:18-27"
+    ],
+    "why": "On the success path Content-Type is text/html without a charset, and on error or non-200 paths res.write sends a body with no Content-Type at all."
+  },
+  "V6.2.2": {
+    "verdict": "tp",
+    "evidence": [
+      "app/routes/index.js:30-79",
+      "app/routes/profile.js:40-107"
+    ],
+    "why": "No route, handler or view lets a user change their password; the profile update has no password field."
+  },
+  "V6.2.4": {
+    "verdict": "tp",
+    "evidence": [
+      "app/routes/session.js:144",
+      "app/routes/session.js:171"
+    ],
+    "why": "Signup validates only a length regex and checks passwords against no common-password list."
+  },
+  "V6.3.1": {
+    "verdict": "undecidable",
+    "evidence": [
+      "app/routes/session.js:53-119",
+      "server.js:68-132"
+    ],
+    "why": "The text requires controls 'according to the application's security documentation', and the repository has no such documentation; the code has no throttling, but what is required cannot be shown from the repository."
+  },
+  "V6.3.2": {
+    "verdict": "tp",
+    "evidence": [
+      "artifacts/db-reset.js:12-37",
+      "docker-compose.yml:9"
+    ],
+    "why": "The shipped compose startup command runs db-reset.js, which creates an enabled 'admin' account with the fixed password Admin_123 plus two default users."
+  },
+  "V6.4.1": {
+    "verdict": "fp",
+    "evidence": [
+      "app/routes/session.js:189",
+      "artifacts/db-reset.js:18-35"
+    ],
+    "why": "The application generates no initial passwords or activation codes (users choose their own at signup); the seeded static accounts are a default-account issue covered by V6.3.2, not a system-generated initial secret."
+  },
+  "V8.3.1": {
+    "verdict": "tp",
+    "evidence": [
+      "app/routes/index.js:27",
+      "app/routes/index.js:55-56",
+      "app/routes/index.js:63",
+      "app/routes/allocations.js:16-23"
+    ],
+    "why": "The isAdmin middleware is defined but never applied to the benefits routes, so admin-only functions are guarded only by UI exposure, and allocations trusts the URL userId without comparing it to the session."
+  },
+  "V14.3.1": {
+    "verdict": "tp",
+    "evidence": [
+      "app/routes/session.js:121",
+      "server.js:68"
+    ],
+    "why": "Logout sends no Clear-Site-Data and no page sets Cache-Control, so authenticated pages (profile with SSN and bank data) stay in the browser cache and history after the session ends. Weak: the app keeps nothing in browser storage."
+  },
+  "V3.2.2": {
+    "verdict": "tp",
+    "evidence": "server.js:137 swig autoescape false; request values rendered unencoded",
+    "why": "output encoding disabled for every template"
+  },
+  "V1.2.5": {
+    "verdict": "fp",
+    "evidence": "app/routes/contributions.js:32-34 eval",
+    "why": "no OS command call exists; the eval is code injection, graded under V1.3.2"
+  }
+}

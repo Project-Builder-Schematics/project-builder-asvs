@@ -1,0 +1,170 @@
+import { glob } from "@pbuilder/sdk/commons";
+import { astLibrary as ts } from "@pbuilder/sdk/typescript";
+import type { Node, SourceFile } from "ts-morph";
+
+export const SOURCE_GLOB = "**/*.{ts,tsx,js,jsx,mjs,cjs}";
+// Third-party and generated code: findings there are not the project's to fix.
+export const IGNORED = ["**/node_modules/**", "**/*.min.js", "**/vendor/**", "**/dist/**", "**/build/**", "**/coverage/**"];
+export const { SyntaxKind, Node: NodeKind } = ts;
+
+export type Finding = {
+  rule: string;
+  message: string;
+  severity: "error" | "warning";
+  path?: string;
+  range?: { start: { line: number; column: number } };
+};
+
+type Verdict = Pick<Finding, "severity" | "message"> | undefined;
+
+export type Source = { path: string; content: string };
+
+export const sources = async (pattern = SOURCE_GLOB): Promise<Source[]> => {
+  const files: Source[] = [];
+  for (const file of await glob(pattern, { ignore: IGNORED })) {
+    const content = await file.read();
+    if (content !== undefined) files.push({ path: file.path, content });
+  }
+  return files;
+};
+
+export const at = (rule: string, path: string, verdict: NonNullable<Verdict>, line: number, column: number): Finding => ({
+  rule,
+  ...verdict,
+  path,
+  range: { start: { line, column } },
+});
+
+// Parses every source file and turns each node `check` returns a verdict for into a
+// finding of `rule`. Comments and string contents are never nodes, so they never match.
+// One project per file: `resolve` looks up symbols, which rebuilds the program, so a
+// shared project would re-check every file parsed so far on each new one.
+export const scan = async (rule: string, check: (node: Node, file: SourceFile) => Verdict): Promise<Finding[]> => {
+  const items: Finding[] = [];
+  for (const { path, content } of await sources()) {
+    const project = new ts.Project({
+      useInMemoryFileSystem: true,
+      compilerOptions: { allowJs: true, noLib: true, jsx: ts.ts.JsxEmit.Preserve },
+    });
+    const file = project.createSourceFile(path, content);
+    file.forEachDescendant((node) => {
+      const verdict = check(node, file);
+      if (verdict === undefined) return;
+      const { line, column } = file.getLineAndColumnAtPos(node.getStart());
+      items.push(at(rule, path, verdict, line, column));
+    });
+  }
+  return items;
+};
+
+// The callee of a call or `new` expression as written, e.g. "jwt.verify" or "Function".
+export const callee = (node: Node): string | undefined =>
+  NodeKind.isCallExpression(node) || NodeKind.isNewExpression(node) ? node.getExpression().getText() : undefined;
+
+export const args = (node: Node): Node[] =>
+  NodeKind.isCallExpression(node) || NodeKind.isNewExpression(node) ? node.getArguments() : [];
+
+const ASSIGNMENT = (kind: number) => kind >= SyntaxKind.FirstAssignment && kind <= SyntaxKind.LastAssignment;
+const reassignedCache = new WeakMap<Node, boolean>();
+
+// Whether any assignment in the file writes the variable after its declaration.
+const reassigned = (declaration: Node): boolean => {
+  const cached = reassignedCache.get(declaration);
+  if (cached !== undefined) return cached;
+  const symbol = declaration.getSymbol();
+  const result = declaration.getSourceFile().getDescendantsOfKind(SyntaxKind.BinaryExpression).some((b) => {
+    const left = b.getLeft();
+    return ASSIGNMENT(b.getOperatorToken().getKind()) && NodeKind.isIdentifier(left) && left.getSymbol() === symbol;
+  });
+  reassignedCache.set(declaration, result);
+  return result;
+};
+
+// Casts and parentheses resolve to what they wrap. An identifier declared
+// `const x = <initializer>` in the same file, or `var`/`let` with an initializer and no
+// later assignment, resolves to its initializer; anything else resolves to itself.
+export const resolve = (node: Node): Node => {
+  if (
+    NodeKind.isParenthesizedExpression(node) || NodeKind.isAsExpression(node) || NodeKind.isTypeAssertion(node) ||
+    NodeKind.isSatisfiesExpression(node) || NodeKind.isNonNullExpression(node)
+  ) return resolve(node.getExpression());
+  if (!NodeKind.isIdentifier(node)) return node;
+  for (const declaration of node.getSymbol()?.getDeclarations() ?? []) {
+    if (!NodeKind.isVariableDeclaration(declaration)) continue;
+    const list = declaration.getVariableStatement();
+    const initializer = declaration.getInitializer();
+    if (initializer === undefined || list === undefined) continue;
+    if (list.getDeclarationKind() === "const" || !reassigned(declaration)) return resolve(initializer);
+  }
+  return node;
+};
+
+// A value no request can influence: a string or number literal, a template or `+` built
+// only from such values, or a property of a const object literal, directly or through a
+// const. `seen` holds the consts being expanded, so a self-referencing one stops.
+const fixed = (node: Node, seen: Set<Node>): boolean => {
+  const value = resolve(node);
+  if (seen.has(value)) return false;
+  seen.add(value);
+  const result = fixedValue(value, seen);
+  seen.delete(value);
+  return result;
+};
+
+const fixedValue = (value: Node, seen: Set<Node>): boolean => {
+  if (NodeKind.isStringLiteral(value) || NodeKind.isNoSubstitutionTemplateLiteral(value) || NodeKind.isNumericLiteral(value)) {
+    return true;
+  }
+  if (NodeKind.isTemplateExpression(value)) {
+    return value.getTemplateSpans().every((span) => fixed(span.getExpression(), seen));
+  }
+  if (NodeKind.isBinaryExpression(value) && value.getOperatorToken().getKind() === SyntaxKind.PlusToken) {
+    return fixed(value.getLeft(), seen) && fixed(value.getRight(), seen);
+  }
+  if (NodeKind.isPropertyAccessExpression(value)) {
+    const initializer = property(value.getExpression(), value.getName());
+    return initializer !== undefined && fixed(initializer, seen);
+  }
+  return false;
+};
+
+export const isFixedString = (node: Node): boolean => fixed(node, new Set());
+
+// The initializer of property `name` of an object literal, directly or through a const;
+// `undefined` when the object or the property cannot be seen statically.
+export const property = (node: Node | undefined, name: string): Node | undefined => {
+  if (node === undefined) return undefined;
+  const object = resolve(node);
+  if (!NodeKind.isObjectLiteralExpression(object)) return undefined;
+  const prop = object.getProperty(name);
+  return NodeKind.isPropertyAssignment(prop) ? prop.getInitializer() : prop;
+};
+
+export const isObjectLiteral = (node: Node | undefined): boolean =>
+  node !== undefined && NodeKind.isObjectLiteralExpression(resolve(node));
+
+export const hasSpread = (node: Node | undefined): boolean => {
+  const object = node === undefined ? undefined : resolve(node);
+  return object !== undefined && NodeKind.isObjectLiteralExpression(object) &&
+    object.getProperties().some((p) => NodeKind.isSpreadAssignment(p));
+};
+
+// The module an import or `require("<name>")` call loads, for those two nodes only.
+export const moduleOf = (node: Node): string | undefined => {
+  if (NodeKind.isImportDeclaration(node)) return node.getModuleSpecifierValue();
+  const [name] = args(node);
+  return callee(node) === "require" && name !== undefined && NodeKind.isStringLiteral(name) ? name.getLiteralValue() : undefined;
+};
+
+// The module a value was loaded from: `require("x")` directly or through a variable,
+// or a binding of `import ... from "x"`.
+export const origin = (node: Node): string | undefined => {
+  const value = resolve(node);
+  if (NodeKind.isIdentifier(value)) {
+    for (const declaration of value.getSymbol()?.getDeclarations() ?? []) {
+      const imported = declaration.getFirstAncestorByKind(SyntaxKind.ImportDeclaration);
+      if (imported !== undefined) return imported.getModuleSpecifierValue();
+    }
+  }
+  return moduleOf(value);
+};

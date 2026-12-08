@@ -1,0 +1,27 @@
+[
+  {
+    "name": "juice-shop",
+    "blind": "app-a",
+    "source": "targets/juice-shop",
+    "repo": "https://github.com/juice-shop/juice-shop",
+    "commit": "bbcf269",
+    "remove": ["frontend/**", "frontend*", "test/**", "data/static/challenges.yml", "data/static/codefixes/**", "data/static/i18n/**", "i18n/**", "rsn/**", ".ai/**", ".claude/**", ".junie/**", ".github/**", "screenshots/**", "*.md", "threat-model.json"],
+    "blank": ["(#|//).*vuln-code-snippet.*$"]
+  },
+  {
+    "name": "nodegoat",
+    "blind": "app-b",
+    "source": "targets/nodegoat",
+    "repo": "https://github.com/OWASP/NodeGoat",
+    "commit": "c5cb68a",
+    "remove": ["test/**", "app/views/tutorial/**", ".github/**", "*.md", "cypress.json"]
+  },
+  {
+    "name": "dvna",
+    "blind": "app-c",
+    "source": "targets/dvna",
+    "repo": "https://github.com/appsecco/dvna",
+    "commit": "9ba473a",
+    "remove": ["docs/**", "views/vulnerabilities/**", ".github/**", "*.md"]
+  }
+]

@@ -1,0 +1,149 @@
+{
+  "target": "dvna",
+  "commit": "9ba473a",
+  "level": 1,
+  "sources": [
+    "docs/solution/a1-injection.md",
+    "docs/solution/a2-broken-auth.md",
+    "docs/solution/a3-sensitive-data-exposure.md",
+    "docs/solution/a4-xxe.md",
+    "docs/solution/a5-broken-access-control.md",
+    "docs/solution/a6-securty-misconfig.md",
+    "docs/solution/a7-xss.md",
+    "docs/solution/a8-insecure-deserialization.md",
+    "docs/solution/a9-using-components-with-known-vulnerability.md",
+    "docs/solution/a10-insufficient-logging.md",
+    "docs/solution/ax-csrf.md",
+    "docs/solution/ax-unvalidated-redirects-and-forwards.md"
+  ],
+  "fail": [
+    {
+      "id": "V1.2.4",
+      "evidence": ["core/appHandler.js:10"],
+      "source": "docs/solution/a1-injection.md, SQL injection",
+      "why": "The login value from the request body is concatenated into a raw SQL string passed to sequelize.query instead of using a parameterized query."
+    },
+    {
+      "id": "V1.2.5",
+      "evidence": ["core/appHandler.js:39"],
+      "source": "docs/solution/a1-injection.md, Command injection",
+      "why": "The request's address is concatenated into a shell command run with child_process.exec, so shell metacharacters execute arbitrary OS commands."
+    },
+    {
+      "id": "V1.2.1",
+      "evidence": ["views/app/products.ejs:20"],
+      "source": "docs/solution/a7-xss.md, Reflected XSS in Search Query",
+      "why": "The search term is emitted with the unescaped EJS tag <%- into the HTML body, so HTML context encoding is not applied."
+    },
+    {
+      "id": "V1.2.1",
+      "evidence": ["views/app/products.ejs:49", "views/app/products.ejs:50", "views/app/products.ejs:51", "views/app/products.ejs:52", "views/app/products.ejs:53"],
+      "source": "docs/solution/a7-xss.md, Stored XSS in Product Listing",
+      "why": "Stored product fields are emitted with the unescaped EJS tag <%- into table cells, so stored markup changes the document structure."
+    },
+    {
+      "id": "V3.2.2",
+      "evidence": ["views/app/adminusers.ejs:40", "views/app/adminusers.ejs:41", "views/app/adminusers.ejs:42"],
+      "source": "docs/solution/a7-xss.md, DOM XSS in user listing",
+      "why": "User id, name and email returned by the API are written with innerHTML instead of textContent, so text data is rendered as HTML."
+    },
+    {
+      "id": "V1.3.2",
+      "evidence": ["core/appHandler.js:197"],
+      "source": "docs/solution/a9-using-components-with-known-vulnerability.md, mathjs Remote Code Execution; docs/solution/a6-securty-misconfig.md, calculator",
+      "why": "The request's equation string is passed unsanitized to mathjs.eval, a dynamic code evaluation feature."
+    },
+    {
+      "id": "V1.3.2",
+      "evidence": ["core/appHandler.js:218"],
+      "source": "docs/solution/a8-insecure-deserialization.md",
+      "why": "The uploaded file is passed to node-serialize unserialize, which executes serialized functions (IIFE), giving dynamic code execution from user input."
+    },
+    {
+      "id": "V1.5.1",
+      "evidence": ["core/appHandler.js:235"],
+      "source": "docs/solution/a4-xxe.md",
+      "why": "libxmljs.parseXmlString is called with noent:true, which enables external entity resolution on user-supplied XML."
+    },
+    {
+      "id": "V3.5.1",
+      "evidence": ["routes/app.js:56", "routes/app.js:58", "core/appHandler.js:103", "core/appHandler.js:144"],
+      "source": "docs/solution/ax-csrf.md",
+      "why": "The state-changing POST routes modifyproduct and useredit rely on the session cookie alone, with no anti-forgery token or custom header check."
+    },
+    {
+      "id": "V8.2.1",
+      "evidence": ["routes/app.js:42", "core/appHandler.js:206"],
+      "source": "docs/solution/a5-broken-access-control.md, Unauthorized Access to Users API",
+      "why": "The users API route only requires authentication and has no admin role check, so any logged-in user can call the admin function."
+    },
+    {
+      "id": "V8.3.1",
+      "evidence": ["views/app/admin.ejs:27", "views/app/admin.ejs:28", "routes/app.js:42"],
+      "source": "docs/solution/a5-broken-access-control.md, Unauthorized Access to Users API",
+      "why": "The admin function is hidden only by client-side JavaScript (isAdmin toggling display) while the server route does not enforce the rule."
+    },
+    {
+      "id": "V8.2.2",
+      "evidence": ["core/appHandler.js:144", "core/appHandler.js:145", "core/appHandler.js:147"],
+      "source": "docs/solution/a5-broken-access-control.md, Missing Authorization check in Edit User",
+      "why": "userEditSubmit looks up and updates the user by the body id without comparing it to req.user.id, so any user can edit any other user's record (IDOR)."
+    },
+    {
+      "id": "V15.3.1",
+      "evidence": ["core/appHandler.js:207", "core/appHandler.js:208", "core/appHandler.js:209", "core/appHandler.js:210"],
+      "source": "docs/solution/a3-sensitive-data-exposure.md, Hashed Passwords Disclosed",
+      "why": "listUsersAPI returns whole User objects including the password hash instead of only the needed fields."
+    },
+    {
+      "id": "V11.4.1",
+      "evidence": ["core/authHandler.js:49", "core/authHandler.js:78"],
+      "source": "docs/solution/a2-broken-auth.md, Insecure Reset Password",
+      "why": "The password reset token is the MD5 hash of the login name, so MD5 is used to produce a security token and anyone can compute it."
+    }
+  ],
+  "uncertain": [
+    {
+      "id": "V2.2.1",
+      "evidence": ["core/appHandler.js:10", "core/appHandler.js:39", "core/appHandler.js:197"],
+      "source": "docs/solution/a1-injection.md and a9 (recommendation: validate input before processing)",
+      "why": "The docs recommend input validation but name injection, not missing validation, as the vulnerability; whether the absence of allow-list validation counts as a separate failure is debatable."
+    },
+    {
+      "id": "V2.2.1",
+      "evidence": ["core/appHandler.js:186", "core/appHandler.js:187", "core/appHandler.js:188"],
+      "source": "docs/solution/ax-unvalidated-redirects-and-forwards.md",
+      "why": "The redirect target comes from req.query.url with no validation; no L1 requirement names open redirects, so the mapping to input validation for security decisions is a judgment call."
+    },
+    {
+      "id": "V1.2.2",
+      "evidence": ["core/appHandler.js:188"],
+      "source": "docs/solution/ax-unvalidated-redirects-and-forwards.md",
+      "why": "An untrusted URL is used as a redirect target with no protocol or host check; the requirement text is about dynamically building URLs, which only loosely fits a pass-through redirect."
+    },
+    {
+      "id": "V6.4.1",
+      "evidence": ["core/authHandler.js:49", "core/authHandler.js:78"],
+      "source": "docs/solution/a2-broken-auth.md, Insecure Reset Password",
+      "why": "The reset token is a predictable, non-expiring activation-style secret; the requirement targets initial passwords and activation codes, not reset tokens."
+    },
+    {
+      "id": "V7.2.3",
+      "evidence": ["server.js:24"],
+      "source": "docs/solution/a2-broken-auth.md, Insecure Session Secret",
+      "why": "The session secret is the well-known string 'keyboard cat', letting an attacker forge the signed session cookie; the requirement is about token entropy from a CSPRNG, which the signed-ID scheme only indirectly covers."
+    },
+    {
+      "id": "V3.3.1",
+      "evidence": ["server.js:27"],
+      "source": "docs/solution/a7-xss.md, Recommendation (use httpOnly and secure cookies)",
+      "why": "The session cookie is configured with secure:false and no prefix; this is only a recommendation in the docs, not a named vulnerability."
+    },
+    {
+      "id": "V15.2.1",
+      "evidence": ["package.json:25"],
+      "source": "docs/solution/a9-using-components-with-known-vulnerability.md",
+      "why": "mathjs is pinned to a version with a known RCE; the requirement depends on documented remediation time frames that the target does not define."
+    }
+  ]
+}

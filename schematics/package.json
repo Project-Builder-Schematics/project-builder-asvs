@@ -1,0 +1,71 @@
+{
+  "name": "@pbuilder/asvs",
+  "version": "0.1.0",
+  "description": "Project Builder evaluation schematics that check JavaScript and TypeScript code against OWASP ASVS 5.0 requirements",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Project-Builder-Schematics/project-builder-asvs.git",
+    "directory": "schematics"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "project-builder.json",
+    "controls.json"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "prebuild": "rm -rf dist",
+    "build": "tsc -p tsconfig.json && pbuilder-build && cp src/controls.json controls.json && node -e \"const f=require('fs'),p=JSON.parse(f.readFileSync('package.json'));p.asvs=JSON.parse(f.readFileSync('controls.json'));f.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')\"",
+    "prepublishOnly": "bun run build",
+    "publish:dry": "npm publish --dry-run",
+    "publish:local": "npm publish --userconfig ../tools/verdaccio/npmrc --registry http://localhost:4873 --tag local"
+  },
+  "pbuilder": {
+    "manifest": "src/project-builder.json"
+  },
+  "devDependencies": {
+    "@pbuilder/sdk": "^0.28.1",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "@pbuilder/sdk": "^0.28.1"
+  },
+  "asvs": {
+    "standard": "OWASP ASVS 5.0.0",
+    "evaluations": {
+      "default:sql-interpolated-query": [
+        "V1.2.4"
+      ],
+      "default:dynamic-code-execution": [
+        "V1.3.2"
+      ],
+      "default:cors-any-origin": [
+        "V3.4.2"
+      ],
+      "default:jwt-algorithm-allowlist": [
+        "V9.1.2"
+      ],
+      "default:weak-hash": [
+        "V11.4.1"
+      ],
+      "default:cookie-missing-secure": [
+        "V3.3.1"
+      ],
+      "default:xml-external-entities": [
+        "V1.5.1"
+      ],
+      "default:unsafe-html-sink": [
+        "V3.2.2"
+      ],
+      "default:secrets-in-query": [
+        "V14.2.1"
+      ]
+    }
+  }
+}
