@@ -23,3 +23,8 @@ test("passes an allowlisted origin", async () => {
   const { result } = await run({ "server.ts": "app.use(cors({ origin: ['https://app.example.com'] }))\n" });
   expect(result?.items).toEqual([]);
 });
+
+test("follows an origin held in a const", async () => {
+  const { result } = await run({ "server.ts": "const allowAll = true\napp.use(cors({ origin: allowAll }))\n" });
+  expect(result?.items.map((f) => [f.severity, f.range?.start.line])).toEqual([["error", 2]]);
+});
