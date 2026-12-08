@@ -21,12 +21,12 @@ permissions:
   contents: read
 
 jobs:
-  schematics:
-    name: Evaluators — test, typecheck, build
+  evaluators:
+    name: Evaluators: test, typecheck, build
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: schematics
+        working-directory: evaluators
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
@@ -47,7 +47,7 @@ jobs:
         run: bun run typecheck
 
   skill:
-    name: Skill, release check and measurement — test
+    name: Skill, release check and measurement: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1

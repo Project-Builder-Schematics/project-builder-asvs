@@ -7,7 +7,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Project-Builder-Schematics/project-builder-asvs.git",
-    "directory": "schematics"
+    "directory": "evaluators"
   },
   "publishConfig": {
     "access": "public"

@@ -41,29 +41,29 @@ jobs:
           node-version: "25.9.0"
 
       - name: Install dependencies
-        working-directory: schematics
+        working-directory: evaluators
         run: bun install --frozen-lockfile
 
       - name: Build
-        working-directory: schematics
+        working-directory: evaluators
         run: bun run build
 
       - name: Run test suite
-        working-directory: schematics
+        working-directory: evaluators
         run: bun test
 
       - name: Typecheck
-        working-directory: schematics
+        working-directory: evaluators
         run: bun run typecheck
 
       - name: Validate release
         id: release
-        working-directory: schematics
+        working-directory: evaluators
         run: bun ../scripts/validate-release.ts
 
       - name: Publish
         id: publication
-        working-directory: schematics
+        working-directory: evaluators
         run: |
           printf 'outcome=attempted\n' >> "$GITHUB_OUTPUT"
           npm publish --registry=https://registry.npmjs.org --tag=latest --access=public --provenance --fetch-retries=0 --fetch-timeout=30000
