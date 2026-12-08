@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-- Requires `@pbuilder/sdk` 0.31.1 or later within 0.31, as a peer dependency.
+- Requires `@pbuilder/sdk` 0.32.1 or later within 0.32, as a peer dependency.
 - The evaluators read source files through the SDK's TypeScript and React dialects. They now also read `.mts` and `.cts` files.
 - V11.4.1 and the code part of V3.2.2 use the dialect queries (`calls`, `assignments`, `getImports`, `jsxAttributes`). The other checks walk the syntax tree through the dialect's `inspect`, which follows a value held in a variable where the queries do not.
 - A source file with a syntax error is skipped. The other files are still checked.

@@ -5,7 +5,7 @@
     "": {
       "name": "@pbuilder/asvs",
       "devDependencies": {
-        "@pbuilder/sdk": "^0.31.1",
+        "@pbuilder/sdk": "^0.32.1",
         "typescript": "^7.0.2",
       },
       "peerDependencies": {
@@ -16,7 +16,7 @@
   "packages": {
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 
-    "@pbuilder/sdk": ["@pbuilder/sdk@0.31.1", "", { "dependencies": { "jsonc-parser": "3.3.1", "postcss": "8.5.30", "saxes": "6.0.0", "ts-morph": "28.0.0", "web-tree-sitter": "0.27.2", "yaml": "2.9.1" }, "bin": { "pbuilder-build": "dist/bin/pbuilder-build.js", "pbuilder-codegen": "dist/bin/pbuilder-codegen.js", "pbuilder-conformance": "dist/bin/pbuilder-conformance.js" } }, "sha512-Be9o8AVF+M44zm8XTBgEXjwyuOEbkwV74rdrvF+arP9ChkruQUCZAVRbCqDBUBNtLoMmVqgF4ZocPDOmsjt+wQ=="],
+    "@pbuilder/sdk": ["@pbuilder/sdk@0.32.1", "", { "dependencies": { "jsonc-parser": "3.3.1", "postcss": "8.5.30", "saxes": "6.0.0", "ts-morph": "28.0.0", "web-tree-sitter": "0.27.2", "yaml": "2.9.1" }, "bin": { "pbuilder-build": "dist/bin/pbuilder-build.js", "pbuilder-codegen": "dist/bin/pbuilder-codegen.js", "pbuilder-conformance": "dist/bin/pbuilder-conformance.js" } }, "sha512-Ln7FvagT7rw1+gOz/6KCZCUdis0Ah63sKReGDjsh2Lsy35NjKo9GV8PodMoUAJxJoN/zRJOZNAbzElZdAnlIZA=="],
 
     "@ts-morph/common": ["@ts-morph/common@0.29.1", "", { "dependencies": { "minimatch": "^11.0.1", "path-browserify": "^1.0.1", "tinyglobby": "^0.2.14" } }, "sha512-P6hGYQ+taPsxmoY4svs0uFNiaLdOPDE+F5FqTBwoA76x8HmEggQXbEhSo78ZsyrGzUxbQfdr/5P7lHYUHF0r2Q=="],
 
