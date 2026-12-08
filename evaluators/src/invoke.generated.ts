@@ -4,11 +4,12 @@ import type { Input as Input1, Result as Result1 } from "./cors-any-origin/schem
 import type { Input as Input2, Result as Result2 } from "./dynamic-code-execution/schema.generated.ts";
 import type { Input as Input3 } from "./evidence/schema.generated.ts";
 import type { Input as Input4, Result as Result4 } from "./jwt-algorithm-allowlist/schema.generated.ts";
-import type { Input as Input5, Result as Result5 } from "./secrets-in-query/schema.generated.ts";
-import type { Input as Input6, Result as Result6 } from "./sql-interpolated-query/schema.generated.ts";
-import type { Input as Input7, Result as Result7 } from "./unsafe-html-sink/schema.generated.ts";
-import type { Input as Input8, Result as Result8 } from "./weak-hash/schema.generated.ts";
-import type { Input as Input9, Result as Result9 } from "./xml-external-entities/schema.generated.ts";
+import type { Input as Input5 } from "./report/schema.generated.ts";
+import type { Input as Input6, Result as Result6 } from "./secrets-in-query/schema.generated.ts";
+import type { Input as Input7, Result as Result7 } from "./sql-interpolated-query/schema.generated.ts";
+import type { Input as Input8, Result as Result8 } from "./unsafe-html-sink/schema.generated.ts";
+import type { Input as Input9, Result as Result9 } from "./weak-hash/schema.generated.ts";
+import type { Input as Input10, Result as Result10 } from "./xml-external-entities/schema.generated.ts";
 
 declare module "@pbuilder/sdk/commons" {
   interface InvokeRegistry {
@@ -17,10 +18,11 @@ declare module "@pbuilder/sdk/commons" {
     "default:dynamic-code-execution": { input: Input2; result: Result2 };
     "default:evidence": { input: Omit<Input3, "config" | "include" | "exclude"> & Partial<Pick<Input3, "config" | "include" | "exclude">>; result: undefined };
     "default:jwt-algorithm-allowlist": { input: Input4; result: Result4 };
-    "default:secrets-in-query": { input: Input5; result: Result5 };
-    "default:sql-interpolated-query": { input: Input6; result: Result6 };
-    "default:unsafe-html-sink": { input: Input7; result: Result7 };
-    "default:weak-hash": { input: Input8; result: Result8 };
-    "default:xml-external-entities": { input: Input9; result: Result9 };
+    "default:report": { input: Omit<Input5, "config" | "include" | "exclude" | "refresh"> & Partial<Pick<Input5, "config" | "include" | "exclude" | "refresh">>; result: undefined };
+    "default:secrets-in-query": { input: Input6; result: Result6 };
+    "default:sql-interpolated-query": { input: Input7; result: Result7 };
+    "default:unsafe-html-sink": { input: Input8; result: Result8 };
+    "default:weak-hash": { input: Input9; result: Result9 };
+    "default:xml-external-entities": { input: Input10; result: Result10 };
   }
 }

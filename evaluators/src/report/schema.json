@@ -1,0 +1,9 @@
+{
+  "$schema": "../../node_modules/@pbuilder/sdk/schemas/schematic-input.schema.json",
+  "properties": {
+    "config": { "type": "string", "label": "Config file", "default": "asvs.config.json", "description": "Path of the config file that sets the level, the scope and the output directory; the defaults apply when it does not exist" },
+    "include": { "type": "string", "label": "Include", "default": "", "description": "One more glob to grade when the evidence is collected, added to the config's include list" },
+    "exclude": { "type": "string", "label": "Exclude", "default": "", "description": "One more glob to leave out when the evidence is collected, added to the config's exclude list" },
+    "refresh": { "type": "boolean", "label": "Refresh evidence", "default": false, "description": "Run the evaluators again even when evidence.json exists" }
+  }
+}

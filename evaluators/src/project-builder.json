@@ -54,6 +54,14 @@
           "collect ASVS evidence"
         ],
         "description": "Runs every evaluator and writes evidence.json with a status per ASVS requirement"
+      },
+      "report": {
+        "path": "./report",
+        "title": "Write the OWASP ASVS report from evidence and judgments",
+        "jobs": [
+          "write the ASVS report"
+        ],
+        "description": "Combines evidence.json with the agent's judgments.json into JSON, HTML and Markdown reports"
       }
     }
   },

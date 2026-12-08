@@ -3,6 +3,7 @@
 ## 0.3.0
 
 - New generator `evidence`: runs every evaluator of the package on the project and writes `evidence.json` with a status per ASVS requirement of the configured level (`fail`, `review`, `pass`, `error`, `not-scanned` or `uncovered`). `builder execute @pbuilder/asvs:evidence` replaces the skill's `evidence.ts` script.
+- New generator `report`: combines `evidence.json` with the agent's `judgments.json` into `asvs-L<level>.json`, `.html` and `.md` in the output directory. It runs `evidence` first when `evidence.json` is missing or with `--refresh`. Without `judgments.json`, every requirement the evaluators leave open is `not-judged`. It replaces the skill's `render.ts` script.
 - An optional `asvs.config.json` at the project root sets the level (1 by default), the `include` and `exclude` globs and the output directory (`reports/asvs` by default). The `--include` and `--exclude` inputs add one glob each to the file's lists for a single run.
 - The package carries the OWASP ASVS 5.0.0 catalog (`dist/lib/catalog/asvs-5.0.0.flat.json`), unchanged and under its own license, CC BY-SA 4.0.
 
