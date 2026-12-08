@@ -24,3 +24,9 @@ test("passes restrictive parser options and mentions in comments", async () => {
   const { result } = await run({ "a.ts": "libxml.parseXml(data, { noent: false })\n// never set noent: true\n" });
   expect(result?.items).toEqual([]);
 });
+
+test("skips a file it cannot parse and still checks the others", async () => {
+  const { result, error } = await run({ "broken.ts": "const r = /unterminated\n", "a.ts": "parse(data, { noent: true })\n" });
+  expect(error).toBeUndefined();
+  expect(lines(result?.items)).toEqual([["V1.5.1", "error", "a.ts", 1]]);
+});

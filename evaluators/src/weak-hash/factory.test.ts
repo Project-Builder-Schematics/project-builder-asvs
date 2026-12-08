@@ -34,3 +34,12 @@ test("flags the md5 and sha1 packages", async () => {
   const { result } = await run({ "a.js": "var md5 = require('md5')\n", "b.ts": "import sha1 from 'sha1'\nimport { md5 } from 'js-md5'\n" });
   expect(result?.items.map((f) => [f.path, f.range?.start.line])).toEqual([["a.js", 1], ["b.ts", 1], ["b.ts", 2]]);
 });
+
+test("skips a file it cannot parse and still checks the others", async () => {
+  const { result, error } = await run({
+    "lib/broken.ts": "const r = /unterminated\n",
+    "lib/a.ts": "crypto.createHash('md5')\n",
+  });
+  expect(error).toBeUndefined();
+  expect(result?.items.map((f) => f.path)).toEqual(["lib/a.ts"]);
+});

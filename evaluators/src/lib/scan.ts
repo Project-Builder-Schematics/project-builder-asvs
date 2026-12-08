@@ -1,11 +1,11 @@
-import { glob } from "@pbuilder/sdk/commons";
-import { astLibrary as ts } from "@pbuilder/sdk/typescript";
+import { DialectParseError, glob } from "@pbuilder/sdk/commons";
+import * as react from "@pbuilder/sdk/react";
+import * as ts from "@pbuilder/sdk/typescript";
 import type { Node, SourceFile } from "ts-morph";
 
-export const SOURCE_GLOB = "**/*.{ts,tsx,js,jsx,mjs,cjs}";
 // Third-party and generated code: findings there are not the project's to fix.
 export const IGNORED = ["**/node_modules/**", "**/*.min.js", "**/vendor/**", "**/dist/**", "**/build/**", "**/coverage/**"];
-export const { SyntaxKind, Node: NodeKind } = ts;
+export const { SyntaxKind, Node: NodeKind } = ts.astLibrary;
 
 export type Finding = {
   rule: string;
@@ -19,7 +19,7 @@ type Verdict = Pick<Finding, "severity" | "message"> | undefined;
 
 export type Source = { path: string; content: string };
 
-export const sources = async (pattern = SOURCE_GLOB): Promise<Source[]> => {
+export const sources = async (pattern: string): Promise<Source[]> => {
   const files: Source[] = [];
   for (const file of await glob(pattern, { ignore: IGNORED })) {
     const content = await file.read();
@@ -35,24 +35,57 @@ export const at = (rule: string, path: string, verdict: NonNullable<Verdict>, li
   range: { start: { line, column } },
 });
 
-// Parses every source file and turns each node `check` returns a verdict for into a
-// finding of `rule`. Comments and string contents are never nodes, so they never match.
-// One project per file: `resolve` looks up symbols, which rebuilds the program, so a
-// shared project would re-check every file parsed so far on each new one.
+type Code = Awaited<ReturnType<typeof ts.glob>>[number] | Awaited<ReturnType<typeof react.glob>>[number];
+
+// Every source file, ordered by path: the TypeScript dialect opens .ts and .js files, the
+// React dialect .tsx and .jsx.
+export const code = async (): Promise<Code[]> =>
+  [
+    ...await ts.glob("**/*.{ts,mts,cts,js,mjs,cjs}", { ignore: IGNORED }),
+    ...await react.glob("**/*.{tsx,jsx}", { ignore: IGNORED }),
+  ].sort((a, b) => (a.path < b.path ? -1 : 1));
+
+// The dialects refuse a file with a syntax error; it is skipped and the others are still read.
+const parsed = async <T>(read: () => Promise<T>): Promise<T | undefined> => {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof DialectParseError) return undefined;
+    throw error;
+  }
+};
+
+type Placed = { line: number; column: number } & NonNullable<Verdict>;
+
+// Turns what `report` finds in each source file with the dialect queries into findings of
+// `rule`, in the order they appear in the file.
+export const query = async (
+  rule: string,
+  report: (file: Code) => Promise<Placed[]>,
+): Promise<Finding[]> => {
+  const items: Finding[] = [];
+  for (const file of await code()) {
+    const found = (await parsed(() => report(file))) ?? [];
+    found.sort((a, b) => a.line - b.line || a.column - b.column);
+    items.push(...found.map(({ line, column, ...verdict }) => at(rule, file.path, verdict, line, column)));
+  }
+  return items;
+};
+
+// Walks every node of every source file and turns each node `check` returns a verdict for
+// into a finding of `rule`, for checks the dialect queries cannot express. Comments and
+// string contents are never nodes, so they never match.
 export const scan = async (rule: string, check: (node: Node, file: SourceFile) => Verdict): Promise<Finding[]> => {
   const items: Finding[] = [];
-  for (const { path, content } of await sources()) {
-    const project = new ts.Project({
-      useInMemoryFileSystem: true,
-      compilerOptions: { allowJs: true, noLib: true, jsx: ts.ts.JsxEmit.Preserve },
-    });
-    const file = project.createSourceFile(path, content);
-    file.forEachDescendant((node) => {
-      const verdict = check(node, file);
-      if (verdict === undefined) return;
-      const { line, column } = file.getLineAndColumnAtPos(node.getStart());
-      items.push(at(rule, path, verdict, line, column));
-    });
+  for (const file of await code()) {
+    await parsed(() => file.inspect((ast) => {
+      ast.forEachDescendant((node) => {
+        const verdict = check(node, ast);
+        if (verdict === undefined) return;
+        const { line, column } = ast.getLineAndColumnAtPos(node.getStart());
+        items.push(at(rule, file.path, verdict, line, column));
+      });
+    }));
   }
   return items;
 };

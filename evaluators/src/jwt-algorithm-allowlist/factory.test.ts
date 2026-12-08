@@ -31,3 +31,8 @@ test("sees through casts and const options, and skips options it cannot see", as
   });
   expect(lines(result?.items)).toEqual([["V9.1.2", "error", "auth.ts", 4]]);
 });
+
+test("treats a callback held in a const as a callback, not as options", async () => {
+  const { result } = await run({ "auth.ts": "const done = (err: Error | null) => {}\njwt.verify(token, key, done)\n" });
+  expect(result?.items.map((f) => [f.severity, f.range?.start.line])).toEqual([["error", 2]]);
+});
