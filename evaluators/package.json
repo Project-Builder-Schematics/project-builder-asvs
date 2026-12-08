@@ -31,11 +31,11 @@
     "manifest": "src/project-builder.json"
   },
   "devDependencies": {
-    "@pbuilder/sdk": "^0.32.1",
+    "@pbuilder/sdk": "^0.32.4",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
-    "@pbuilder/sdk": "^0.32.1"
+    "@pbuilder/sdk": "^0.32.4"
   },
   "asvs": {
     "standard": "OWASP ASVS 5.0.0",
