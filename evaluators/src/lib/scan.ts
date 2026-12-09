@@ -138,8 +138,8 @@ export const resolve = (node: Node): Node => {
 };
 
 // A value no request can influence: a string or number literal, a template or `+` built
-// only from such values, or a property of a const object literal, directly or through a
-// const. `seen` holds the consts being expanded, so a self-referencing one stops.
+// only from such values, a property of a const object literal, or a list that maps every
+// element to such a value and joins them, directly or through a const. `seen` holds the consts being expanded, so a self-referencing one stops.
 const fixed = (node: Node, seen: Set<Node>): boolean => {
   const value = resolve(node);
   if (seen.has(value)) return false;
@@ -163,7 +163,29 @@ const fixedValue = (value: Node, seen: Set<Node>): boolean => {
     const initializer = property(value.getExpression(), value.getName());
     return initializer !== undefined && fixed(initializer, seen);
   }
-  return false;
+  return placeholders(value, seen);
+};
+
+// `list.map(() => "?").join(", ")`: only the length of `list` reaches the text, because every
+// element becomes the same constant, as in a list of bound-parameter placeholders.
+const placeholders = (value: Node, seen: Set<Node>): boolean => {
+  if (!NodeKind.isCallExpression(value)) return false;
+  const join = value.getExpression();
+  if (!NodeKind.isPropertyAccessExpression(join) || join.getName() !== "join") return false;
+  const [separator] = value.getArguments();
+  if (separator !== undefined && !fixed(separator, seen)) return false;
+  const map = join.getExpression();
+  if (!NodeKind.isCallExpression(map)) return false;
+  const target = map.getExpression();
+  const [mapper] = map.getArguments();
+  if (!NodeKind.isPropertyAccessExpression(target) || target.getName() !== "map" || mapper === undefined) return false;
+  if (!NodeKind.isArrowFunction(mapper) && !NodeKind.isFunctionExpression(mapper)) return false;
+  const body = mapper.getBody();
+  if (!NodeKind.isBlock(body)) return fixed(body, seen);
+  const [statement, ...rest] = body.getStatements();
+  if (rest.length > 0 || !NodeKind.isReturnStatement(statement)) return false;
+  const returned = statement.getExpression();
+  return returned !== undefined && fixed(returned, seen);
 };
 
 export const isFixedString = (node: Node): boolean => fixed(node, new Set());

@@ -75,3 +75,26 @@ test("passes a reassigned var it cannot follow and a fixed $where", async () => 
   });
   expect(result?.items).toEqual([]);
 });
+
+test("passes a list of placeholders built by mapping every element to a constant", async () => {
+  const { result } = await run({
+    "repo.ts": [
+      "db.raw(`select ${ids.map(() => 'exists(?)').join(' or ')} as added`, ids)",
+      "db.raw(`delete from t where id in (${ids.map(function () { return '?' }).join(', ')})`, ids)",
+      "db.raw('values ' + rows.map(() => '(?, ?)').join())",
+    ].join("\n") + "\n",
+  });
+  expect(result?.items).toEqual([]);
+});
+
+test("flags a list built by mapping elements to themselves or joining them as they are", async () => {
+  const { result } = await run({
+    "repo.ts": [
+      "db.raw(`select ${columns.map((c) => c).join(', ')} from t`)",
+      "db.raw(`select ${columns.map((c) => `\"${c}\"`).join(', ')} from t`)",
+      "db.raw(`values ${rows.join(', ')}`)",
+      "db.raw(`in (${ids.map(() => '?').join(sep)})`)",
+    ].join("\n") + "\n",
+  });
+  expect(result?.items.map((f) => f.range?.start.line)).toEqual([1, 2, 3, 4]);
+});
