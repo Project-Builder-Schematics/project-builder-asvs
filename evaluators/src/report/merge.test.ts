@@ -57,3 +57,54 @@ test("rejects a judgment for a requirement outside the level and a verdict it do
     "V6.2.1: confidence must be one of high, medium, low",
   );
 });
+
+const failing = {
+  ...evidence,
+  requirements: [
+    {
+      id: "V1.2.4", status: "fail", source: "cli", evaluations: ["default:sql"],
+      findings: [
+        { path: "src/db.ts", range: { start: { line: 3 } }, message: "built query" },
+        { path: "bin/seed.js", range: { start: { line: 9 } }, message: "built query" },
+        { path: "bin/seed.js", range: { start: { line: 20 } }, message: "built query" },
+      ],
+    },
+    ...evidence.requirements.slice(1),
+  ],
+};
+
+test("dismissing every finding of a CLI fail makes it the agent's verdict and keeps what it dismissed", () => {
+  const report = merge(failing, {
+    "V1.2.4": judged("pass", {
+      dismissed: [
+        { file: "src/db.ts", line: 3, reason: "binds every value" },
+        { file: "bin/seed.js", reason: "seed script, no request reaches it" },
+      ],
+    }),
+  }, "shop");
+  expect(byId(report, "V1.2.4")).toMatchObject({
+    status: "fail", verdict: "pass", source: "llm", findings: [],
+    dismissed: [
+      { file: "src/db.ts", line: 3, reason: "binds every value", findings: [failing.requirements[0].findings[0]] },
+      { file: "bin/seed.js", reason: "seed script, no request reaches it", findings: failing.requirements[0].findings.slice(1) },
+    ],
+  });
+  expect(report.verdictTotals).toMatchObject({ llm: { pass: 1 } });
+});
+
+test("a CLI fail with a finding left stays the CLI's, with only the findings left", () => {
+  const report = merge(failing, { "V1.2.4": judged("pass", { dismissed: [{ file: "bin/seed.js", reason: "seed script" }] }) }, "shop");
+  expect(byId(report, "V1.2.4")).toMatchObject({
+    verdict: "fail", source: "cli", findings: [failing.requirements[0].findings[0]],
+    dismissed: [{ file: "bin/seed.js", reason: "seed script", findings: failing.requirements[0].findings.slice(1) }],
+  });
+});
+
+test("rejects a dismissal that matches no finding, has no reason, or targets a requirement the evaluators did not fail", () => {
+  const dismiss = (id: string, d: object) => merge(failing, { [id]: judged("pass", { dismissed: [d] }) }, "shop");
+  expect(() => dismiss("V1.2.4", { file: "src/db.ts", line: 4, reason: "x" })).toThrow("V1.2.4: no finding at src/db.ts:4 to dismiss");
+  expect(() => dismiss("V1.2.4", { file: "src/db.ts", line: 3 })).toThrow("V1.2.4: dismissing src/db.ts:3 needs a reason");
+  expect(() => dismiss("V11.4.1", { file: "a.ts", reason: "x" })).toThrow(
+    "V11.4.1: only a requirement the evaluators failed has findings to dismiss",
+  );
+});

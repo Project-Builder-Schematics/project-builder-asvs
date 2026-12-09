@@ -2,6 +2,7 @@
 const basename = (path: string) => path.replace(/\/+$/, "").split("/").pop() ?? path;
 
 export type Finding = { message?: string; path?: string; range?: { start?: { line?: number } } };
+export type Dismissal = { file: string; line?: number; reason: string; findings: Finding[] };
 export type Requirement = {
   id: string;
   chapter?: string;
@@ -15,6 +16,7 @@ export type Requirement = {
   evaluations?: string[];
   findings?: Finding[];
   notes?: string | null;
+  dismissed?: Dismissal[];
 };
 export type Report = {
   standard?: string;
@@ -98,6 +100,17 @@ function evidence(r: Requirement): string {
 <details class="zone"><summary>Offline and tooling code (by path) <b>${offline.length}</b></summary>${list(offline.map(findingItem))}</details>`;
 }
 
+const dismissalRef = (d: Dismissal) => (d.line === undefined ? d.file : `${d.file}:${d.line}`);
+const plural = (n: number) => `${n} finding${n === 1 ? "" : "s"}`;
+
+function dismissedList(r: Requirement): string {
+  const ds = r.dismissed ?? [];
+  if (ds.length === 0) return "";
+  const n = ds.reduce((sum, d) => sum + d.findings.length, 0);
+  const items = ds.map((d) => `<code>${esc(dismissalRef(d))}</code> (${plural(d.findings.length)}) - ${esc(d.reason)}`);
+  return `<details class="zone"><summary>Dismissed by the agent <b>${n}</b></summary>${list(items)}</details>`;
+}
+
 function requirement(r: Requirement, description: string | undefined): string {
   const src = sourceOf(r);
   const verdict = verdictOf(r);
@@ -109,6 +122,7 @@ function requirement(r: Requirement, description: string | undefined): string {
 ${description ? `<p class="desc">${esc(description)}</p>` : ""}
 ${r.notes ? `<p class="callout"><b>Agent note</b> ${esc(r.notes)}</p>` : ""}
 ${evidence(r)}
+${dismissedList(r)}
 ${why ? `<details><summary>Rationale</summary><p>${esc(why)}</p></details>` : ""}
 </article>`;
 }
@@ -196,6 +210,13 @@ export function markdown(report: Report, descriptions: Map<string, string>): str
   if (missed.length) {
     lines.push("", "## Evaluator misses", "", "The evaluators passed these, and the agent cited code that violates them.", "");
     lines.push(...missed.map((r) => `- ${r.id}: ${cell(r.rationale)}`));
+  }
+  const dismissed = reqs.filter((r) => r.dismissed?.length);
+  if (dismissed.length) {
+    lines.push("", "## Findings the agent dismissed", "", "Evaluator findings the agent judged not to violate the requirement. Check the reasons.", "");
+    for (const r of dismissed) {
+      lines.push(...r.dismissed!.map((d) => `- ${r.id} \`${cell(dismissalRef(d))}\` (${plural(d.findings.length)}): ${cell(d.reason)}`));
+    }
   }
   return `${lines.join("\n")}\n`;
 }

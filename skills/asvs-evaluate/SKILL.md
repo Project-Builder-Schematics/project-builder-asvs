@@ -110,11 +110,19 @@ Write your verdicts to `<output>/judgments.json`, keyed by requirement ID:
     "evidence": ["routes/register.ts:12 - stores the password with no length check"],
     "rationale": "Registration and password change both accept any length; read from the route to the model."
   },
-  "V1.2.4": { "verdict": "pass", "notes": "Two of the findings are in migrations that no request reaches." }
+  "V1.2.4": {
+    "verdict": "pass",
+    "confidence": "high",
+    "evidence": ["routes/search.ts:14 - binds the search term as a parameter"],
+    "dismissed": [
+      { "file": "migrations/003-add-index.js", "reason": "a migration; no request reaches it" },
+      { "file": "routes/stats.ts", "line": 31, "reason": "the interpolated name is the constant TABLE, not input" }
+    ]
+  }
 }
 ```
 
-`verdict` is required; `confidence`, `evidence` (a list of `path:line - one line of explanation`), `rationale` and `notes` are optional. `not-applicable` and `cannot-determine` cite what supports them, such as the mechanism used instead; with nothing to cite, `evidence` is `[]` and the rationale says why. For a `fail` or `error` from the evaluators, only your `notes` reach the report. For an evaluator `pass`, your verdict replaces it only when it is `fail`. Write judgments only for requirements of the level, and keep all other files in the output directory untouched. Keep any scratch files there too, never in `/tmp` or elsewhere outside the project.
+`verdict` is required; `confidence`, `evidence` (a list of `path:line - one line of explanation`), `rationale` and `notes` are optional. `not-applicable` and `cannot-determine` cite what supports them, such as the mechanism used instead; with nothing to cite, `evidence` is `[]` and the rationale says why. For an evaluator `fail`, check each finding. List the ones that do not violate the requirement in `dismissed`, each with its `file`, its `line` (leave `line` out to dismiss every finding in the file) and a `reason`. While any finding is left, the requirement stays the evaluators' `fail` and your verdict is not used, so write `fail`. Once you dismiss every finding, your verdict becomes the requirement's: judge the rest of the code as for any other requirement. The report lists every dismissal with its reason, so dismiss a finding only when you read its code. For an evaluator `error`, only your `notes` reach the report. For an evaluator `pass`, your verdict replaces it only when it is `fail`. Write judgments only for requirements of the level, and keep all other files in the output directory untouched. Keep any scratch files there too, never in `/tmp` or elsewhere outside the project.
 
 ## Step 4: Report
 
@@ -122,8 +130,8 @@ Write your verdicts to `<output>/judgments.json`, keyed by requirement ID:
 builder execute --fetch @pbuilder/asvs:report
 ```
 
-It writes `asvs-L<level>.json`, `asvs-L<level>.html` and `asvs-L<level>.md` to the output directory. It stops with a message naming the problem when `judgments.json` is not valid: an unknown requirement, an unknown verdict or confidence, or invalid JSON. Fix the file and run it again. A requirement you did not judge is reported as `not-judged`; judge it and run `report` again. Pass `--refresh` to run the evaluators again when the code changed since `evidence.json` was written.
+It writes `asvs-L<level>.json`, `asvs-L<level>.html` and `asvs-L<level>.md` to the output directory. It stops with a message naming the problem when `judgments.json` is not valid: an unknown requirement, an unknown verdict or confidence, a dismissal that matches no finding or has no reason, or invalid JSON. Fix the file and run it again. A requirement you did not judge is reported as `not-judged`; judge it and run `report` again. Pass `--refresh` to run the evaluators again when the code changed since `evidence.json` was written.
 
-Both views group the requirements by the action they call for. The Markdown view also lists the candidates for the next evaluators, which are requirements no evaluator covers that you judged `fail` with high confidence, and the evaluator misses, which are evaluator `pass` entries you judged `fail`.
+Both views group the requirements by the action they call for. The Markdown view also lists the candidates for the next evaluators, which are requirements no evaluator covers that you judged `fail` with high confidence, the evaluator misses, which are evaluator `pass` entries you judged `fail`, and every finding you dismissed with its reason.
 
 Tell the user the totals by source and verdict, the main failures with their citations, any `error` or `not-judged` requirement, and the paths of the three report files.

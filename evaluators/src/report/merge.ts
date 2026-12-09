@@ -1,9 +1,11 @@
 // Combines the evaluators' evidence with the agent's judgments into one report, where every
 // requirement carries a verdict and the source it comes from:
-//   CLI fail or error   stays the CLI's; a judgment adds only its notes
+//   CLI fail            stays the CLI's while a finding is left; the agent's verdict once it
+//                       dismisses every finding, each dismissal with its reason
+//   CLI error           stays the CLI's; a judgment adds only its notes
 //   CLI pass            stays the CLI's, unless the agent cites a violation: then the agent's fail
 //   review, uncovered, not-scanned   the agent's verdict, or not-judged when it gave none
-import type { Report, Requirement } from "./render.ts";
+import type { Dismissal, Finding, Report, Requirement } from "./render.ts";
 
 const VERDICTS = ["fail", "pass", "not-applicable", "cannot-determine"];
 const CONFIDENCES = ["high", "medium", "low"];
@@ -14,6 +16,7 @@ export type Judgment = {
   evidence?: string[];
   rationale?: string;
   notes?: string;
+  dismissed?: { file: string; line?: number; reason?: string }[];
 };
 export type Evidence = Omit<Report, "verdictTotals" | "target"> & { requirements: Requirement[] };
 
@@ -27,6 +30,19 @@ const check = (id: string, j: Judgment, ids: Set<string>, level: unknown) => {
     throw new Error(`${id}: evidence must be a list of strings`);
   }
 };
+
+const matches = (d: { file: string; line?: number }) => (f: Finding) =>
+  f.path === d.file && (d.line === undefined || f.range?.start?.line === d.line);
+
+const dismiss = (r: Requirement, j: Judgment): Dismissal[] =>
+  (j.dismissed ?? []).map((d) => {
+    const ref = d.line === undefined ? d.file : `${d.file}:${d.line}`;
+    if (r.status !== "fail") throw new Error(`${r.id}: only a requirement the evaluators failed has findings to dismiss`);
+    if (typeof d.reason !== "string" || !d.reason.trim()) throw new Error(`${r.id}: dismissing ${ref} needs a reason`);
+    const findings = (r.findings ?? []).filter(matches(d));
+    if (findings.length === 0) throw new Error(`${r.id}: no finding at ${ref} to dismiss`);
+    return { ...d, reason: d.reason, findings };
+  });
 
 const judgedBy = (r: Requirement, j: Judgment): Requirement => ({
   ...r,
@@ -45,6 +61,13 @@ export const merge = (evidence: Evidence, judgments: Record<string, Judgment>, t
   const requirements = evidence.requirements.map((r): Requirement => {
     const j = judgments[r.id];
     const notes = j?.notes ? { notes: j.notes } : {};
+    const dismissed = j ? dismiss(r, j) : [];
+    if (dismissed.length) {
+      const left = (r.findings ?? []).filter((f) => !dismissed.some((d) => matches(d)(f)));
+      return left.length
+        ? { ...r, findings: left, dismissed, verdict: "fail", source: "cli", ...notes }
+        : { ...judgedBy(r, j!), findings: [], dismissed };
+    }
     switch (r.status) {
       case "fail":
       case "error":

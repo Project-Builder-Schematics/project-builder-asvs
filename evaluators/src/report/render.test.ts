@@ -60,3 +60,22 @@ test("an LLM fail over a CLI pass is grouped by its confidence and listed as an 
   expect(misses).not.toContain("V6.2.8");
   expect(md.slice(md.indexOf("## Candidates"), md.indexOf("## Evaluator misses"))).not.toContain("V1.2.4");
 });
+
+test("lists the findings the agent dismissed, with its reason", () => {
+  const md = markdown(
+    {
+      ...report,
+      requirements: [{
+        id: "V1.2.4", status: "fail", verdict: "pass", source: "llm", confidence: "high", findings: [],
+        dismissed: [
+          { file: "bin/seed.js", reason: "seed | script", findings: [{ path: "bin/seed.js" }, { path: "bin/seed.js" }] },
+          { file: "src/db.ts", line: 3, reason: "binds every value", findings: [{ path: "src/db.ts" }] },
+        ],
+      }],
+    },
+    new Map(),
+  );
+  const dismissed = md.slice(md.indexOf("## Findings the agent dismissed"));
+  expect(dismissed).toContain("- V1.2.4 `bin/seed.js` (2 findings): seed \\| script");
+  expect(dismissed).toContain("- V1.2.4 `src/db.ts:3` (1 finding): binds every value");
+});
