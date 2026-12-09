@@ -115,14 +115,14 @@ Write your verdicts to `<output>/judgments.json`, keyed by requirement ID:
     "confidence": "high",
     "evidence": ["routes/search.ts:14 - binds the search term as a parameter"],
     "dismissed": [
-      { "file": "migrations/003-add-index.js", "reason": "a migration; no request reaches it" },
+      { "file": "migrations/**", "reason": "migrations; no request reaches them" },
       { "file": "routes/stats.ts", "line": 31, "reason": "the interpolated name is the constant TABLE, not input" }
     ]
   }
 }
 ```
 
-`verdict` is required; `confidence`, `evidence` (a list of `path:line - one line of explanation`), `rationale` and `notes` are optional. `not-applicable` and `cannot-determine` cite what supports them, such as the mechanism used instead; with nothing to cite, `evidence` is `[]` and the rationale says why. For an evaluator `fail`, check each finding. List the ones that do not violate the requirement in `dismissed`, each with its `file`, its `line` (leave `line` out to dismiss every finding in the file) and a `reason`. While any finding is left, the requirement stays the evaluators' `fail` and your verdict is not used, so write `fail`. Once you dismiss every finding, your verdict becomes the requirement's: judge the rest of the code as for any other requirement. The report lists every dismissal with its reason, so dismiss a finding only when you read its code. For an evaluator `error`, only your `notes` reach the report. For an evaluator `pass`, your verdict replaces it only when it is `fail`. Write judgments only for requirements of the level, and keep all other files in the output directory untouched. Keep any scratch files there too, never in `/tmp` or elsewhere outside the project.
+`verdict` is required; `confidence`, `evidence` (a list of `path:line - one line of explanation`), `rationale` and `notes` are optional. `not-applicable` and `cannot-determine` cite what supports them, such as the mechanism used instead; with nothing to cite, `evidence` is `[]` and the rationale says why. For an evaluator `fail`, check each finding. List the ones that do not violate the requirement in `dismissed`, each with its `file`, its `line` (leave `line` out to dismiss every finding in the file) and a `reason`. `file` may be a glob: `*` matches within one folder and `**` across folders, so `bin/migrations/**` dismisses every finding under that folder. While any finding is left, the requirement stays the evaluators' `fail` and your verdict is not used, so write `fail`. Once you dismiss every finding, your verdict becomes the requirement's: judge the rest of the code as for any other requirement. The report lists every dismissal with its reason, so dismiss a finding only when you read its code. For an evaluator `error`, only your `notes` reach the report. For an evaluator `pass`, your verdict replaces it only when it is `fail`. Write judgments only for requirements of the level, and keep all other files in the output directory untouched. Keep any scratch files there too, never in `/tmp` or elsewhere outside the project.
 
 ## Step 4: Report
 
