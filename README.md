@@ -15,7 +15,7 @@ The agent can also dismiss an evaluator finding that does not violate the requir
 
 ## Install
 
-You need the Project Builder CLI, `builder`, version 0.50 or later:
+You need the Project Builder CLI, `builder`, version 0.54 or later:
 
 | System | Command |
 |---|---|

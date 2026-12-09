@@ -32,7 +32,7 @@ export default async (input: Input) => {
   const report = merge(evidence, judgments, name);
   const base = `${config.output}/asvs-L${report.level}`;
   const descriptions = new Map(report.requirements.map((r) => [r.id, r.description ?? ""]));
-  await write(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`);
-  await write(`${base}.html`, render(report, TEMPLATE, descriptions, `asvs-L${report.level}.json`));
-  await write(`${base}.md`, markdown(report, descriptions));
+  write(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`);
+  write(`${base}.html`, render(report, TEMPLATE, descriptions, `asvs-L${report.level}.json`));
+  write(`${base}.md`, markdown(report, descriptions));
 };
