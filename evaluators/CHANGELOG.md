@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Requires `@pbuilder/sdk` 0.35.0 or later within 0.35, as a peer dependency.
+
 ## 0.5.0
 
 - A dismissal's `file` in `judgments.json` can be a glob: `*` matches within one folder, `**` across folders and `?` one character. `bin/migrations/**` dismisses every finding under that folder in one entry.
