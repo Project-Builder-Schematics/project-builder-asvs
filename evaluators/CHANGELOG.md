@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- `sql-interpolated-query` (V1.2.4) no longer flags a list of placeholders built by mapping every element to a constant and joining with a constant, such as `${ids.map(() => '?').join(', ')}`: only the list's length reaches the query text. A mapping that keeps the element, such as `.map((c) => c)`, and an array joined as it is are still flagged. The same rule applies wherever the evaluators check for a constant value, in `dynamic-code-execution` and `cookie-missing-secure`.
+
 ## 0.6.0
 
 - Requires `@pbuilder/sdk` 0.35.0 or later within 0.35, as a peer dependency.
