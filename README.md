@@ -162,12 +162,14 @@ builder execute --manifest <repo>/evaluators/src --sdk-root <repo>/evaluators/no
 
 ## Release
 
-Publishing runs only from the Publish workflow, dispatched by hand on `main`, in the `npm` environment. It builds, tests and typechecks the package, runs `scripts/validate-release.ts`, then publishes with npm provenance through trusted publishing, so no npm token is stored. The release check requires:
+Releases run from the Publish workflow, dispatched by hand on `main`, in the `npm` environment: `gh workflow run publish.yml --ref main`. The first version, 0.6.0, was published by hand, without provenance, because npm accepts a trusted publisher only for a package that already exists. It builds, tests and typechecks the package, runs `scripts/validate-release.ts`, then publishes with npm provenance through trusted publishing, so no npm token is stored. The release check requires:
 
 - `evaluators/package.json` named `@pbuilder/asvs`, not private, pointing at this repository;
 - a version whose `## <version>` heading is the top one in `evaluators/CHANGELOG.md`;
 - no npm token, registry or tag override in the npm configuration;
-- a version the registry does not have yet. For the first release, the package must not exist yet either.
+- a version the registry does not have yet.
+
+To release, raise the version in `evaluators/package.json`, add its `## <version>` section at the top of `evaluators/CHANGELOG.md`, merge to `main`, then dispatch the workflow.
 
 ## License
 
