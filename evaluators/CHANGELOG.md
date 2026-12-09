@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- `judgments.json` accepts a `dismissed` list on a requirement the evaluators failed: each entry names a `file`, an optional `line` and a `reason`, and removes the matching findings. The requirement stays the evaluators' `fail` while a finding is left; once every finding is dismissed, the agent's verdict replaces it. The report shows the dismissed findings with their reasons, and `report` refuses a dismissal that matches no finding or has no reason.
+
 ## 0.3.0
 
 - New generator `evidence`: runs every evaluator of the package on the project and writes `evidence.json` with a status per ASVS requirement of the configured level (`fail`, `review`, `pass`, `error`, `not-scanned` or `uncovered`). `builder execute @pbuilder/asvs:evidence` replaces the skill's `evidence.ts` script.
