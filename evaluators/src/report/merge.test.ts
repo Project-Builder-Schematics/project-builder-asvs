@@ -108,3 +108,11 @@ test("rejects a dismissal that matches no finding, has no reason, or targets a r
     "V11.4.1: only a requirement the evaluators failed has findings to dismiss",
   );
 });
+
+test("a dismissal's file can be a glob: * stays within a folder, ** crosses folders", () => {
+  const report = merge(failing, { "V1.2.4": judged("pass", { dismissed: [{ file: "bin/**", reason: "scripts" }, { file: "src/*.ts", line: 3, reason: "binds" }] }) }, "shop");
+  expect(byId(report, "V1.2.4")).toMatchObject({ verdict: "pass", source: "llm", findings: [] });
+  expect(() => merge(failing, { "V1.2.4": judged("pass", { dismissed: [{ file: "*.js", reason: "x" }] }) }, "shop")).toThrow(
+    "V1.2.4: no finding at *.js to dismiss",
+  );
+});

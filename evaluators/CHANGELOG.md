@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- A dismissal's `file` in `judgments.json` can be a glob: `*` matches within one folder, `**` across folders and `?` one character. `bin/migrations/**` dismisses every finding under that folder in one entry.
+
 ## 0.4.0
 
 - `judgments.json` accepts a `dismissed` list on a requirement the evaluators failed: each entry names a `file`, an optional `line` and a `reason`, and removes the matching findings. The requirement stays the evaluators' `fail` while a finding is left; once every finding is dismissed, the agent's verdict replaces it. The report shows the dismissed findings with their reasons, and `report` refuses a dismissal that matches no finding or has no reason.

@@ -11,7 +11,7 @@ The verdicts come from two sources, and the report keeps them apart:
 
 Without an agent you get the evaluators' verdicts and every other requirement marked `not-judged`.
 
-The agent can also dismiss an evaluator finding that does not violate the requirement, such as a query in a migration that no request reaches. Each dismissal names the file and gives a reason, and the report lists them all for a reviewer to check. A requirement stays failed while any finding is left.
+The agent can also dismiss an evaluator finding that does not violate the requirement, such as a query in a migration that no request reaches. Each dismissal names a file or a glob and gives a reason, and the report lists them all for a reviewer to check. A requirement stays failed while any finding is left.
 
 ## Install
 

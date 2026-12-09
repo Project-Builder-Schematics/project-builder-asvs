@@ -31,8 +31,17 @@ const check = (id: string, j: Judgment, ids: Set<string>, level: unknown) => {
   }
 };
 
-const matches = (d: { file: string; line?: number }) => (f: Finding) =>
-  f.path === d.file && (d.line === undefined || f.range?.start?.line === d.line);
+const globRegExp = (glob: string) =>
+  new RegExp(
+    `^${glob
+      .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+      .replace(/\*\*\/|\*\*|\*|\?/g, (t) => ({ "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]" })[t]!)}$`,
+  );
+
+const matches = (d: { file: string; line?: number }) => {
+  const re = globRegExp(d.file);
+  return (f: Finding) => re.test(f.path ?? "") && (d.line === undefined || f.range?.start?.line === d.line);
+};
 
 const dismiss = (r: Requirement, j: Judgment): Dismissal[] =>
   (j.dismissed ?? []).map((d) => {
