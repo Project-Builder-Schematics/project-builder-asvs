@@ -1,4 +1,4 @@
-import { create, find, replaceContent } from "@pbuilder/sdk/commons";
+import { create, find } from "@pbuilder/sdk/commons";
 
 export type Config = { level: number; include: string[]; exclude: string[]; output: string };
 
@@ -40,8 +40,6 @@ export const readConfig = async (path: string, extra: { include: string; exclude
 // written through a template action that prints it.
 const literal = (content: string) => content.replaceAll("{=", '{= "{=" =}');
 
-// The engine has no overwrite for create (sdk#164), so a file a previous run wrote is replaced instead.
-export const write = async (path: string, content: string) => {
-  if ((await find(path).read()) === undefined) create(path, { template: literal(content), options: {} });
-  else replaceContent(path, content);
+export const write = (path: string, content: string) => {
+  create(path, { template: literal(content), options: {}, conflict: "overwrite" });
 };

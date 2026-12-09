@@ -11,7 +11,7 @@ Two generators of the same package do the mechanical work. `evidence` runs the e
 
 ## Prerequisites
 
-The only tool you need is the Project Builder CLI, `builder`, version 0.50 or later, on `PATH`. It downloads the package and the runtime it needs on the first run, so that run needs network access. Check with `builder --version`.
+The only tool you need is the Project Builder CLI, `builder`, version 0.54 or later, on `PATH`. It downloads the package and the runtime it needs on the first run, so that run needs network access. Check with `builder --version`.
 
 When `builder` is missing or older, stop and give the user the command for their system. Do not install it yourself.
 

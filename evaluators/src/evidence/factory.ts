@@ -73,5 +73,5 @@ export default async (input: Input) => {
     summary: Object.fromEntries(["fail", "review", "pass", "error", "not-scanned", "uncovered"].map((s) => [s, count(s)])),
     requirements,
   };
-  await write(`${config.output}/evidence.json`, `${JSON.stringify(evidence, null, 2)}\n`);
+  write(`${config.output}/evidence.json`, `${JSON.stringify(evidence, null, 2)}\n`);
 };
