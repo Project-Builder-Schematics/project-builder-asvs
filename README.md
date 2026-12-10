@@ -38,7 +38,7 @@ This runs the evaluators and writes the report to `reports/asvs/`:
 |---|---|
 | `asvs-L1.html` | The report to read: requirements grouped by what to do (fix, confirm, investigate, check outside the code, not judged), each with its verdict, source and evidence. It loads nothing from the network. |
 | `asvs-L1.md` | The same report in Markdown, plus the candidates for new evaluators. |
-| `asvs-L1.json` | Every requirement with its verdict, source, evidence and findings, for tools. |
+| `asvs-L1.json` | Every requirement with its verdict, source, evidence and findings, for tools. When they apply, a requirement also carries `dismissed` (the findings the agent dismissed, with reasons), `stale` (the evaluator status a stale judgment was written for) and `outOfScope` (its citations of files outside the configured scope). |
 | `evidence.json` | What the evaluators found, before any judgment. |
 
 `--fetch` runs the package without adding it to the project's dependencies. Pin a version with `@pbuilder/asvs@<version>:report`.
