@@ -116,3 +116,40 @@ test("a dismissal's file can be a glob: * stays within a folder, ** crosses fold
     "V1.2.4: no finding at *.js to dismiss",
   );
 });
+
+test("a judgment of an evaluator status that has since changed is stale: the evaluators' result stands", () => {
+  const report = merge(
+    evidence,
+    {
+      "V1.3.2": judged("fail", { status: "fail", dismissed: [{ file: "gone.ts", reason: "constant" }] }),
+      "V11.4.1": judged("fail", { status: "pass" }),
+      "V3.4.2": judged("pass", { status: "fail" }),
+    },
+    "shop",
+  );
+  expect(byId(report, "V1.3.2")).toMatchObject({ status: "pass", verdict: "pass", source: "cli", stale: "fail" });
+  expect(byId(report, "V1.3.2")).not.toHaveProperty("rationale");
+  expect(byId(report, "V11.4.1")).toMatchObject({ verdict: "fail", source: "llm" });
+  expect(byId(report, "V11.4.1")).not.toHaveProperty("stale");
+  expect(byId(report, "V3.4.2")).toMatchObject({ verdict: "not-judged", source: null, stale: "fail" });
+});
+
+test("rejects a status the evidence does not use", () => {
+  expect(() => merge(evidence, { "V6.2.1": judged("pass", { status: "ok" }) }, "shop")).toThrow(
+    "V6.2.1: status must be one of fail, review, pass, error, not-scanned, uncovered",
+  );
+});
+
+test("marks the agent's citations of files the scope leaves out", () => {
+  const scoped = { ...evidence, scope: { include: [], exclude: ["test/**", "data/static/**"] } };
+  const report = merge(
+    scoped,
+    { "V6.2.1": judged("fail", { evidence: ["data/static/users.yml:3 - admin123", "routes/login.ts:9 - logs in", "test/a.ts:1 - x"] }) },
+    "shop",
+  );
+  expect(byId(report, "V6.2.1").outOfScope).toEqual(["data/static/users.yml:3 - admin123", "test/a.ts:1 - x"]);
+  expect(byId(merge(scoped, { "V6.2.1": judged("fail") }, "shop"), "V6.2.1")).not.toHaveProperty("outOfScope");
+  const included = { ...evidence, scope: { include: ["routes/**"], exclude: [] } };
+  expect(byId(merge(included, { "V6.2.1": judged("fail", { evidence: ["lib/a.ts:1 - x", "routes/b.ts:2 - y"] }) }, "shop"), "V6.2.1").outOfScope)
+    .toEqual(["lib/a.ts:1 - x"]);
+});

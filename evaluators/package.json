@@ -1,6 +1,6 @@
 {
   "name": "@pbuilder/asvs",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Project Builder evaluation schematics that check JavaScript and TypeScript code against OWASP ASVS 5.0 requirements",
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": false,

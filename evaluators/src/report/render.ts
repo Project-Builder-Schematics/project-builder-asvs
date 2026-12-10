@@ -17,6 +17,8 @@ export type Requirement = {
   findings?: Finding[];
   notes?: string | null;
   dismissed?: Dismissal[];
+  stale?: string;
+  outOfScope?: string[];
 };
 export type Report = {
   standard?: string;
@@ -82,9 +84,11 @@ export function byPriority(a: Requirement, b: Requirement): number {
 const OFFLINE = /(^|\/)(migrations?|seeds?|scripts|bin|testing|tests?|__tests__|fixtures|e2e[^/]*|\.claude|\.github|\.husky)\//;
 export const isOffline = (path: string) => OFFLINE.test(path);
 
-const evidenceItem = (e: string) => {
+const OUTSIDE = "outside the configured scope";
+const evidenceItem = (r: Requirement) => (e: string) => {
   const m = /^(\S+?:\d+(?:-\d+)?)( - .*)?$/.exec(e);
-  return m ? `<code>${esc(m[1])}</code>${esc(m[2] ?? "")}` : esc(e);
+  const mark = r.outOfScope?.includes(e) ? ` <span class="tag warn">${OUTSIDE}</span>` : "";
+  return (m ? `<code>${esc(m[1])}</code>${esc(m[2] ?? "")}` : esc(e)) + mark;
 };
 const findingItem = (f: Finding) => {
   const line = f.range?.start?.line;
@@ -93,7 +97,7 @@ const findingItem = (f: Finding) => {
 const list = (items: string[]) => (items.length ? `<ul class="ev">${items.map((e) => `<li>${e}</li>`).join("")}</ul>` : "");
 
 function evidence(r: Requirement): string {
-  if (r.evidence?.length) return list(r.evidence.map(evidenceItem));
+  if (r.evidence?.length) return list(r.evidence.map(evidenceItem(r)));
   const findings = r.findings ?? [];
   const offline = findings.filter((f) => isOffline(f.path ?? ""));
   if (offline.length === 0) return list(findings.map(findingItem));
@@ -101,6 +105,9 @@ function evidence(r: Requirement): string {
   return `<p class="zone">Application code <b>${app.length}</b></p>${list(app.map(findingItem))}
 <details class="zone"><summary>Offline and tooling code (by path) <b>${offline.length}</b></summary>${list(offline.map(findingItem))}</details>`;
 }
+
+const staleNote = (r: Requirement) =>
+  `Judged when the evaluators said ${r.stale}; they now say ${r.status}. The evaluators' result stands until it is judged again.`;
 
 const dismissalRef = (d: Dismissal) => (d.line === undefined ? d.file : `${d.file}:${d.line}`);
 const plural = (n: number) => `${n} finding${n === 1 ? "" : "s"}`;
@@ -123,6 +130,7 @@ function requirement(r: Requirement, description: string | undefined): string {
   }${r.chapter ? `<span class="chapter">${esc(r.chapter)}</span>` : ""}</div>
 ${description ? `<p class="desc">${esc(description)}</p>` : ""}
 ${r.notes ? `<p class="callout"><b>Agent note</b> ${esc(r.notes)}</p>` : ""}
+${r.stale ? `<p class="callout"><b>Stale judgment</b> ${esc(staleNote(r))}</p>` : ""}
 ${evidence(r)}
 ${dismissedList(r)}
 ${why ? `<details><summary>Rationale</summary><p>${esc(why)}</p></details>` : ""}
@@ -169,7 +177,7 @@ const cell = (value: unknown) =>
 const findingRef = (f: Finding) => `${f.path ?? "?"}${f.range?.start?.line === undefined ? "" : `:${f.range.start.line}`}`;
 
 function evidenceCell(r: Requirement): string {
-  if (r.evidence?.length) return r.evidence.map((e) => cell(e)).join("<br>");
+  if (r.evidence?.length) return r.evidence.map((e) => cell(e) + (r.outOfScope?.includes(e) ? ` (${OUTSIDE})` : "")).join("<br>");
   const findings = r.findings ?? [];
   const app = findings.filter((f) => !isOffline(f.path ?? ""));
   const offline = findings.length - app.length;
@@ -229,6 +237,11 @@ export function markdown(report: Report, descriptions: Map<string, string>): str
     for (const r of dismissed) {
       lines.push(...r.dismissed!.map((d) => `- ${r.id} \`${cell(dismissalRef(d))}\` (${plural(d.findings.length)}): ${cell(d.reason)}`));
     }
+  }
+  const stale = reqs.filter((r) => r.stale);
+  if (stale.length) {
+    lines.push("", "## Stale judgments", "", "Judgments of an evaluator result that has changed since. Run the agent skill again to judge them.", "");
+    lines.push(...stale.map((r) => `- ${r.id}: ${cell(staleNote(r))}`));
   }
   return `${lines.join("\n")}\n`;
 }

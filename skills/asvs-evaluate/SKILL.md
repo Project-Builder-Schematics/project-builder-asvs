@@ -105,12 +105,14 @@ Write your verdicts to `<output>/judgments.json`, keyed by requirement ID:
 ```json
 {
   "V6.2.1": {
+    "status": "uncovered",
     "verdict": "fail",
     "confidence": "high",
     "evidence": ["routes/register.ts:12 - stores the password with no length check"],
     "rationale": "Registration and password change both accept any length; read from the route to the model."
   },
   "V1.2.4": {
+    "status": "fail",
     "verdict": "pass",
     "confidence": "high",
     "evidence": ["routes/search.ts:14 - binds the search term as a parameter"],
@@ -122,7 +124,7 @@ Write your verdicts to `<output>/judgments.json`, keyed by requirement ID:
 }
 ```
 
-`verdict` is required; `confidence`, `evidence` (a list of `path:line - one line of explanation`), `rationale` and `notes` are optional. `not-applicable` and `cannot-determine` cite what supports them, such as the mechanism used instead; with nothing to cite, `evidence` is `[]` and the rationale says why. For an evaluator `fail`, check each finding. List the ones that do not violate the requirement in `dismissed`, each with its `file`, its `line` (leave `line` out to dismiss every finding in the file) and a `reason`. `file` may be a glob: `*` matches within one folder and `**` across folders, so `bin/migrations/**` dismisses every finding under that folder. While any finding is left, the requirement stays the evaluators' `fail` and your verdict is not used, so write `fail`. Once you dismiss every finding, your verdict becomes the requirement's: judge the rest of the code as for any other requirement. The report lists every dismissal with its reason, so dismiss a finding only when you read its code. For an evaluator `error`, only your `notes` reach the report. For an evaluator `pass`, your verdict replaces it only when it is `fail`. Write judgments only for requirements of the level, and keep all other files in the output directory untouched. Keep any scratch files there too, never in `/tmp` or elsewhere outside the project.
+`verdict` is required. Copy the requirement's `status` from `evidence.json` into `status`: when the evaluators' result changes later, for example after a fix, the report leaves out your judgment as stale instead of letting it override the new result, and lists it so you judge it again. `confidence`, `evidence` (a list of `path:line - one line of explanation`), `rationale` and `notes` are optional. The report marks a citation of a file the scope leaves out, because the evaluators did not grade that file: cite one only when the code in scope depends on it, such as seed data the application loads at startup, and say so in the rationale. `not-applicable` and `cannot-determine` cite what supports them, such as the mechanism used instead; with nothing to cite, `evidence` is `[]` and the rationale says why. For an evaluator `fail`, check each finding. List the ones that do not violate the requirement in `dismissed`, each with its `file`, its `line` (leave `line` out to dismiss every finding in the file) and a `reason`. `file` may be a glob: `*` matches within one folder and `**` across folders, so `bin/migrations/**` dismisses every finding under that folder. While any finding is left, the requirement stays the evaluators' `fail` and your verdict is not used, so write `fail`. Once you dismiss every finding, your verdict becomes the requirement's: judge the rest of the code as for any other requirement. The report lists every dismissal with its reason, so dismiss a finding only when you read its code. The reason says why the code does not violate the requirement, for example that the interpolated value is a constant or that no request reaches the code. Low impact, a limited purpose such as scoring a challenge, or a path that is hard to reach does not make a finding compliant: keep the finding and say it in `notes`. For an evaluator `error`, only your `notes` reach the report. For an evaluator `pass`, your verdict replaces it only when it is `fail`. Write judgments only for requirements of the level, and keep all other files in the output directory untouched. Keep any scratch files there too, never in `/tmp` or elsewhere outside the project.
 
 ## Step 4: Report
 
