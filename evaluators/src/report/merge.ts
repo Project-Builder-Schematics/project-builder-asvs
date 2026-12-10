@@ -7,6 +7,7 @@
 //   review, uncovered, not-scanned   the agent's verdict, or not-judged when it gave none
 // A judgment that names the evaluator status it judged, and that status has changed since, is
 // stale: it is left out, so the evaluators' result stands, and the report lists it.
+import { globRegExp } from "../lib/config.ts";
 import type { Dismissal, Finding, Report, Requirement } from "./render.ts";
 
 const VERDICTS = ["fail", "pass", "not-applicable", "cannot-determine"];
@@ -36,13 +37,6 @@ const check = (id: string, j: Judgment, ids: Set<string>, level: unknown) => {
     throw new Error(`${id}: evidence must be a list of strings`);
   }
 };
-
-const globRegExp = (glob: string) =>
-  new RegExp(
-    `^${glob
-      .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-      .replace(/\*\*\/|\*\*|\*|\?/g, (t) => ({ "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]" })[t]!)}$`,
-  );
 
 const matches = (d: { file: string; line?: number }) => {
   const re = globRegExp(d.file);
