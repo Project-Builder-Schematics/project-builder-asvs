@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- Accepts `@pbuilder/sdk` 0.38 as the peer dependency (`>=0.35.0 <0.39.0`). The package is built and tested against 0.38.0.
+
 ## 0.9.1
 
 - Accepts `@pbuilder/sdk` 0.35, 0.36 and 0.37 as the peer dependency (`>=0.35.0 <0.38.0`). Before, `^0.35.0` allowed only 0.35.x, so npm reported a peer conflict next to SDK 0.36 or 0.37. The package is built and tested against 0.37.2.
