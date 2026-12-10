@@ -30,3 +30,8 @@ test("skips a file it cannot parse and still checks the others", async () => {
   expect(error).toBeUndefined();
   expect(lines(result?.items)).toEqual([["V1.5.1", "error", "a.ts", 1]]);
 });
+
+test("names the option or flag in each message, so two on one line read apart", async () => {
+  const { result } = await run({ "a.ts": "libxml.parseXml(data, { noent: true })\nconst flags = XML_PARSE_NOENT | libxml2.XML_PARSE_DTDLOAD\n" });
+  expect(result?.items.map((f) => f.message.split(" ")[0])).toEqual(["noent", "XML_PARSE_NOENT", "XML_PARSE_DTDLOAD"]);
+});

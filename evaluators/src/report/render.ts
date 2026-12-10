@@ -54,6 +54,7 @@ export const ACTIONS: Action[] = [
   },
   { key: "investigate", title: "Investigate", explain: "A likely violation from a targeted search, or a warning that needs context the evaluator cannot see." },
   { key: "outside", title: "Check outside the code", explain: "Depends on deployment, infrastructure or process the repository does not show." },
+  { key: "unjudged", title: "Not judged", explain: "No evaluator covers it and no agent judged it. Run the asvs-evaluate agent skill to judge it." },
   { key: "none", title: "No action", explain: "Satisfied, with a citation, or the application has no such feature." },
 ];
 const CONFIDENCE_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 };
@@ -61,6 +62,7 @@ const CONFIDENCE_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 };
 export function actionOf(r: Requirement): string {
   const verdict = verdictOf(r);
   if (verdict === "fail") return r.source === "cli" ? "confirm" : r.confidence === "high" ? "fix" : "investigate";
+  if (verdict === "not-judged" && !r.findings?.length) return "unjudged";
   if (verdict === "review" || verdict === "error" || verdict === "not-judged") return "investigate";
   if (verdict === "cannot-determine") return "outside";
   return "none";
@@ -127,21 +129,28 @@ ${why ? `<details><summary>Rationale</summary><p>${esc(why)}</p></details>` : ""
 </article>`;
 }
 
-function totals(report: Report, reqs: Requirement[], verdicts: string[]): string {
+const SOURCE_LABEL: Record<string, string> = { cli: "CLI", llm: "LLM", none: "None" };
+const sourceLabel = (s: string) => SOURCE_LABEL[s] ?? s.toUpperCase();
+
+function tally(report: Report, reqs: Requirement[]) {
   const t: Record<string, Record<string, number>> = report.verdictTotals ?? {};
   if (!report.verdictTotals) {
     for (const r of reqs) {
-      const s = r.source === "cli" || r.source === "llm" ? r.source : "other";
+      const s = r.source === "cli" || r.source === "llm" ? r.source : "none";
       t[s] ??= {};
       t[s][verdictOf(r)] = (t[s][verdictOf(r)] ?? 0) + 1;
     }
   }
   const sources = ["cli", "llm", ...Object.keys(t).filter((k) => k !== "cli" && k !== "llm")];
-  const cell = (s: string, v: string) => t[s]?.[v] ?? 0;
-  const sum = (s: string) => verdicts.reduce((n, v) => n + cell(s, v), 0);
-  const head = `<tr><th>Verdict</th>${sources.map((s) => `<th class="n">${esc(s.toUpperCase())}</th>`).join("")}</tr>`;
+  return { sources, count: (s: string, v: string) => t[s]?.[v] ?? 0 };
+}
+
+function totals(report: Report, reqs: Requirement[], verdicts: string[]): string {
+  const { sources, count } = tally(report, reqs);
+  const sum = (s: string) => verdicts.reduce((n, v) => n + count(s, v), 0);
+  const head = `<tr><th>Verdict</th>${sources.map((s) => `<th class="n">${esc(sourceLabel(s))}</th>`).join("")}</tr>`;
   const rows = verdicts.map(
-    (v) => `<tr><td><span class="tag ${TONE[v] ?? "mut"}">${esc(v)}</span></td>${sources.map((s) => `<td class="n">${cell(s, v)}</td>`).join("")}</tr>`,
+    (v) => `<tr><td><span class="tag ${TONE[v] ?? "mut"}">${esc(v)}</span></td>${sources.map((s) => `<td class="n">${count(s, v)}</td>`).join("")}</tr>`,
   );
   const total = `<tr class="sum"><td>Total</td>${sources.map((s) => `<td class="n">${sum(s)}</td>`).join("")}</tr>`;
   return `<table class="totals">${head}${rows.join("")}${total}</table>`;
@@ -164,8 +173,11 @@ function evidenceCell(r: Requirement): string {
   const findings = r.findings ?? [];
   const app = findings.filter((f) => !isOffline(f.path ?? ""));
   const offline = findings.length - app.length;
-  const shown = app.slice(0, CLI_EVIDENCE_SHOWN).map((f) => `\`${cell(findingRef(f))}\``);
-  if (app.length > CLI_EVIDENCE_SHOWN) shown.push(`+${app.length - CLI_EVIDENCE_SHOWN} more`);
+  const refs = new Map<string, number>();
+  for (const f of app) refs.set(findingRef(f), (refs.get(findingRef(f)) ?? 0) + 1);
+  const lines = [...refs];
+  const shown = lines.slice(0, CLI_EVIDENCE_SHOWN).map(([ref, n]) => `\`${cell(ref)}\`${n > 1 ? ` (${n})` : ""}`);
+  if (lines.length > CLI_EVIDENCE_SHOWN) shown.push(`+${lines.length - CLI_EVIDENCE_SHOWN} more`);
   if (offline > 0) shown.push(`${offline} in offline or tooling code`);
   return shown.join("<br>");
 }
@@ -181,15 +193,15 @@ export function markdown(report: Report, descriptions: Map<string, string>): str
   const reqs = report.requirements ?? [];
   const groups = groupByAction(reqs);
   const verdicts = orderedVerdicts(reqs.map(verdictOf));
-  const count = (source: string, v: string) => reqs.filter((r) => r.source === source && verdictOf(r) === v).length;
+  const { sources, count } = tally(report, reqs);
   const lines = [
     `# ${report.standard ?? "ASVS"} level ${report.level ?? "?"}: ${basename(report.target ?? "unknown")}`,
     "",
     `Covered by evaluators: ${report.coverage?.covered ?? 0} of ${report.coverage?.total ?? 0} requirements. Files scanned: ${report.scanned ?? "not recorded"}.`,
     "",
-    "| Verdict | CLI | LLM |",
-    "|---|---|---|",
-    ...verdicts.map((v) => `| ${v} | ${count("cli", v)} | ${count("llm", v)} |`),
+    `| Verdict | ${sources.map(sourceLabel).join(" | ")} |`,
+    `|---|${sources.map(() => "---|").join("")}`,
+    ...verdicts.map((v) => `| ${v} | ${sources.map((s) => count(s, v)).join(" | ")} |`),
   ];
   for (const a of ACTIONS) {
     const items = groups.get(a.key)!;

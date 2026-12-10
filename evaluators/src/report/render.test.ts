@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { markdown } from "./render.ts";
+import { markdown, render } from "./render.ts";
 
 const report = {
   standard: "OWASP ASVS 5.0.0",
@@ -78,4 +78,45 @@ test("lists the findings the agent dismissed, with its reason", () => {
   const dismissed = md.slice(md.indexOf("## Findings the agent dismissed"));
   expect(dismissed).toContain("- V1.2.4 `bin/seed.js` (2 findings): seed \\| script");
   expect(dismissed).toContain("- V1.2.4 `src/db.ts:3` (1 finding): binds every value");
+});
+
+const open = {
+  ...report,
+  verdictTotals: { cli: { fail: 1 }, none: { "not-judged": 2 } },
+  requirements: [
+    {
+      id: "V1.5.1", status: "fail", verdict: "fail", source: "cli",
+      findings: [
+        { path: "lib/xml.ts", range: { start: { line: 35, column: 18 } }, message: "XML_PARSE_NOENT" },
+        { path: "lib/xml.ts", range: { start: { line: 35, column: 56 } }, message: "XML_PARSE_DTDLOAD" },
+      ],
+    },
+    {
+      id: "V3.4.2", status: "review", verdict: "not-judged", source: null,
+      findings: [{ path: "server.ts", range: { start: { line: 183 } }, severity: "warning" }],
+    },
+    { id: "V5.1.1", status: "uncovered", verdict: "not-judged", source: null },
+  ],
+};
+
+test("counts the requirements nobody judged and keeps those with evidence apart from those without", () => {
+  const md = markdown(open, new Map());
+  expect(md).toContain("| Verdict | CLI | LLM | None |");
+  expect(md).toContain("| not-judged | 0 | 0 | 2 |");
+  const investigate = md.slice(md.indexOf("## Investigate (1)"), md.indexOf("## Not judged (1)"));
+  expect(investigate).toContain("| V3.4.2 | not-judged | n/a |  | `server.ts:183` |");
+  expect(investigate).not.toContain("V5.1.1");
+  expect(md.slice(md.indexOf("## Not judged (1)"))).toContain("| V5.1.1 | not-judged |");
+});
+
+test("the HTML report gives the requirements nobody judged their own card and a None column", () => {
+  const html = render(open, "{{totalsTable}}{{summary}}", new Map(), "x.json");
+  expect(html).toContain('<th class="n">None</th>');
+  expect(html).toMatch(/action investigate[^"]*" href="#action-investigate"><p class="k">Investigate<\/p><p class="big">1</);
+  expect(html).toMatch(/action unjudged[^"]*" href="#action-unjudged"><p class="k">Not judged<\/p><p class="big">1</);
+});
+
+test("shows a line with several findings once, with their count", () => {
+  const md = markdown(open, new Map());
+  expect(md).toContain("| V1.5.1 | fail | CLI |  | `lib/xml.ts:35` (2) |");
 });

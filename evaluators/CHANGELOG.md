@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+- The report puts a requirement that is `not-judged` and has no evaluator finding in a new group, Not judged, apart from Investigate. Investigate keeps the requirements with evidence to look at: a `review` warning, an `error`, or a `not-judged` requirement with findings.
+- The Markdown report's totals table has the `None` column that the HTML report has, so it counts the requirements nobody judged. Before, both its columns showed 0 for `not-judged`. The HTML column is now labelled `None` instead of `NONE`.
+- The Markdown report shows a file and line once, with the number of findings on it, such as `lib/xml.ts:35 (2)`. Before, it repeated the same reference once per finding.
+- `xml-external-entities` (V1.5.1) names the option or flag that enables external entities or DTDs in each message, so two findings on one line read apart.
+- `dynamic-code-execution` (V1.3.2) says that the cited line is where an eval sandbox library is loaded, and asks to check every call that passes it input.
+
 ## 0.7.0
 
 - `sql-interpolated-query` (V1.2.4) no longer flags a list of placeholders built by mapping every element to a constant and joining with a constant, such as `${ids.map(() => '?').join(', ')}`: only the list's length reaches the query text. A mapping that keeps the element, such as `.map((c) => c)`, and an array joined as it is are still flagged. The same rule applies wherever the evaluators check for a constant value, in `dynamic-code-execution` and `cookie-missing-secure`.

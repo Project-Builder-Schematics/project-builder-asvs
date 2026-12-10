@@ -30,7 +30,7 @@ export default async (_input: Input): Promise<Result> => ({
       return { severity: "error", message: "Uses node-serialize, whose unserialize runs functions embedded in its input; parse data with JSON.parse." };
     }
     return module !== undefined && SANDBOXES.has(module)
-      ? { severity: "error", message: `Uses ${module}, a JavaScript eval sandbox with published escapes; do not evaluate input as code.` }
+      ? { severity: "error", message: `Loads ${module} here, a JavaScript eval sandbox with published escapes; check every call that passes it input, and do not evaluate input as code.` }
       : undefined;
   }),
 });

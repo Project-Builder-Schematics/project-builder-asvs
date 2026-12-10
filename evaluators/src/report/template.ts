@@ -69,7 +69,7 @@ details p { margin: 8px 0 0; max-width: 90ch; }
 a.card.action { display: block; text-decoration: none; color: var(--ink); border-top: 4px solid var(--line); }
 a.card.action:hover { border-color: var(--violet); }
 a.card.action.fix { border-top-color: var(--bad); } a.card.action.confirm { border-top-color: var(--ink); }
-a.card.action.investigate { border-top-color: var(--warn); } a.card.action.outside { border-top-color: var(--bar-mut); }
+a.card.action.investigate { border-top-color: var(--warn); } a.card.action.outside { border-top-color: var(--bar-mut); } a.card.action.unjudged { border-top-color: var(--line); }
 a.card.action.fix .big { color: var(--bad); } a.card.action.empty .big { color: var(--muted); }
 .legend { margin: 16px 0 0; color: var(--muted); font-size: 14px; max-width: 110ch; }
 .legend b { color: var(--ink); font-weight: 600; }
