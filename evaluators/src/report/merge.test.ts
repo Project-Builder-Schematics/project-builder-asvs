@@ -139,3 +139,17 @@ test("rejects a status the evidence does not use", () => {
     "V6.2.1: status must be one of fail, review, pass, error, not-scanned, uncovered",
   );
 });
+
+test("marks the agent's citations of files the scope leaves out", () => {
+  const scoped = { ...evidence, scope: { include: [], exclude: ["test/**", "data/static/**"] } };
+  const report = merge(
+    scoped,
+    { "V6.2.1": judged("fail", { evidence: ["data/static/users.yml:3 - admin123", "routes/login.ts:9 - logs in", "test/a.ts:1 - x"] }) },
+    "shop",
+  );
+  expect(byId(report, "V6.2.1").outOfScope).toEqual(["data/static/users.yml:3 - admin123", "test/a.ts:1 - x"]);
+  expect(byId(merge(scoped, { "V6.2.1": judged("fail") }, "shop"), "V6.2.1")).not.toHaveProperty("outOfScope");
+  const included = { ...evidence, scope: { include: ["routes/**"], exclude: [] } };
+  expect(byId(merge(included, { "V6.2.1": judged("fail", { evidence: ["lib/a.ts:1 - x", "routes/b.ts:2 - y"] }) }, "shop"), "V6.2.1").outOfScope)
+    .toEqual(["lib/a.ts:1 - x"]);
+});

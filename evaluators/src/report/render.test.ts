@@ -134,3 +134,17 @@ test("lists the stale judgments and tells to judge them again", () => {
     '<p class="callout"><b>Stale judgment</b> Judged when the evaluators said fail; they now say pass. The evaluators&#39; result stands until it is judged again.</p>',
   );
 });
+
+test("marks a citation outside the configured scope", () => {
+  const scoped = {
+    ...report,
+    requirements: [{
+      id: "V6.3.2", status: "uncovered", verdict: "fail", source: "llm", confidence: "high",
+      evidence: ["data/static/users.yml:3 - admin123", "routes/login.ts:9 - logs in"], outOfScope: ["data/static/users.yml:3 - admin123"],
+    }],
+  };
+  expect(markdown(scoped, new Map())).toContain("data/static/users.yml:3 - admin123 (outside the configured scope)<br>routes/login.ts:9 - logs in |");
+  expect(render(scoped, "{{sections}}", new Map(), "x.json")).toContain(
+    '<li><code>data/static/users.yml:3</code> - admin123 <span class="tag warn">outside the configured scope</span></li><li><code>routes/login.ts:9</code> - logs in</li>',
+  );
+});

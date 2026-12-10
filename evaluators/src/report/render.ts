@@ -18,6 +18,7 @@ export type Requirement = {
   notes?: string | null;
   dismissed?: Dismissal[];
   stale?: string;
+  outOfScope?: string[];
 };
 export type Report = {
   standard?: string;
@@ -83,9 +84,11 @@ export function byPriority(a: Requirement, b: Requirement): number {
 const OFFLINE = /(^|\/)(migrations?|seeds?|scripts|bin|testing|tests?|__tests__|fixtures|e2e[^/]*|\.claude|\.github|\.husky)\//;
 export const isOffline = (path: string) => OFFLINE.test(path);
 
-const evidenceItem = (e: string) => {
+const OUTSIDE = "outside the configured scope";
+const evidenceItem = (r: Requirement) => (e: string) => {
   const m = /^(\S+?:\d+(?:-\d+)?)( - .*)?$/.exec(e);
-  return m ? `<code>${esc(m[1])}</code>${esc(m[2] ?? "")}` : esc(e);
+  const mark = r.outOfScope?.includes(e) ? ` <span class="tag warn">${OUTSIDE}</span>` : "";
+  return (m ? `<code>${esc(m[1])}</code>${esc(m[2] ?? "")}` : esc(e)) + mark;
 };
 const findingItem = (f: Finding) => {
   const line = f.range?.start?.line;
@@ -94,7 +97,7 @@ const findingItem = (f: Finding) => {
 const list = (items: string[]) => (items.length ? `<ul class="ev">${items.map((e) => `<li>${e}</li>`).join("")}</ul>` : "");
 
 function evidence(r: Requirement): string {
-  if (r.evidence?.length) return list(r.evidence.map(evidenceItem));
+  if (r.evidence?.length) return list(r.evidence.map(evidenceItem(r)));
   const findings = r.findings ?? [];
   const offline = findings.filter((f) => isOffline(f.path ?? ""));
   if (offline.length === 0) return list(findings.map(findingItem));
@@ -174,7 +177,7 @@ const cell = (value: unknown) =>
 const findingRef = (f: Finding) => `${f.path ?? "?"}${f.range?.start?.line === undefined ? "" : `:${f.range.start.line}`}`;
 
 function evidenceCell(r: Requirement): string {
-  if (r.evidence?.length) return r.evidence.map((e) => cell(e)).join("<br>");
+  if (r.evidence?.length) return r.evidence.map((e) => cell(e) + (r.outOfScope?.includes(e) ? ` (${OUTSIDE})` : "")).join("<br>");
   const findings = r.findings ?? [];
   const app = findings.filter((f) => !isOffline(f.path ?? ""));
   const offline = findings.length - app.length;

@@ -22,7 +22,8 @@ export type Judgment = {
   notes?: string;
   dismissed?: { file: string; line?: number; reason?: string }[];
 };
-export type Evidence = Omit<Report, "verdictTotals" | "target"> & { requirements: Requirement[] };
+type Scope = { include?: string[]; exclude?: string[] };
+export type Evidence = Omit<Report, "verdictTotals" | "target"> & { requirements: Requirement[]; scope?: Scope };
 
 const check = (id: string, j: Judgment, ids: Set<string>, level: unknown) => {
   if (!ids.has(id)) throw new Error(`${id} is not a level ${level} requirement`);
@@ -58,7 +59,18 @@ const dismiss = (r: Requirement, j: Judgment): Dismissal[] =>
     return { ...d, reason: d.reason, findings };
   });
 
-const judgedBy = (r: Requirement, j: Judgment): Requirement => ({
+// The agent may read any file, but a citation of one the scope leaves out rests on code the
+// evaluators did not grade: the report marks it.
+const outside = (scope: Scope | undefined) => {
+  const include = (scope?.include ?? []).map(globRegExp);
+  const exclude = (scope?.exclude ?? []).map(globRegExp);
+  return (citation: string) => {
+    const path = /^(\S+?):\d/.exec(citation)?.[1] ?? citation.split(" ")[0];
+    return exclude.some((re) => re.test(path)) || (include.length > 0 && !include.some((re) => re.test(path)));
+  };
+};
+
+const judgedBy = (r: Requirement, j: Judgment, isOutside: (citation: string) => boolean): Requirement => ({
   ...r,
   verdict: j.verdict,
   source: "llm",
@@ -66,10 +78,12 @@ const judgedBy = (r: Requirement, j: Judgment): Requirement => ({
   evidence: j.evidence ?? [],
   rationale: j.rationale ?? null,
   ...(j.notes && { notes: j.notes }),
+  ...((j.evidence ?? []).some(isOutside) && { outOfScope: j.evidence!.filter(isOutside) }),
 });
 
 export const merge = (evidence: Evidence, judgments: Record<string, Judgment>, target: string): Report & { requirements: Requirement[] } => {
   const ids = new Set(evidence.requirements.map((r) => r.id));
+  const isOutside = outside(evidence.scope);
   for (const [id, j] of Object.entries(judgments)) check(id, j, ids, evidence.level);
 
   const requirements = evidence.requirements.map((r): Requirement => {
@@ -82,16 +96,16 @@ export const merge = (evidence: Evidence, judgments: Record<string, Judgment>, t
       const left = (r.findings ?? []).filter((f) => !dismissed.some((d) => matches(d)(f)));
       return left.length
         ? { ...r, findings: left, dismissed, verdict: "fail", source: "cli", ...notes }
-        : { ...judgedBy(r, j!), findings: [], dismissed };
+        : { ...judgedBy(r, j!, isOutside), findings: [], dismissed };
     }
     switch (r.status) {
       case "fail":
       case "error":
         return { ...r, verdict: r.status, source: "cli", ...notes, ...stale };
       case "pass":
-        return j?.verdict === "fail" ? judgedBy(r, j) : { ...r, verdict: "pass", source: "cli", ...notes, ...stale };
+        return j?.verdict === "fail" ? judgedBy(r, j, isOutside) : { ...r, verdict: "pass", source: "cli", ...notes, ...stale };
       default:
-        return j ? judgedBy(r, j) : { ...r, verdict: "not-judged", source: null, ...stale };
+        return j ? judgedBy(r, j, isOutside) : { ...r, verdict: "not-judged", source: null, ...stale };
     }
   });
 
