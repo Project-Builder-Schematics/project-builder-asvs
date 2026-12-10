@@ -36,7 +36,7 @@ This runs the evaluators and writes the report to `reports/asvs/`:
 
 | File | What it holds |
 |---|---|
-| `asvs-L1.html` | The report to read: requirements grouped by what to do (fix, confirm, investigate, check outside the code), each with its verdict, source and evidence. It loads nothing from the network. |
+| `asvs-L1.html` | The report to read: requirements grouped by what to do (fix, confirm, investigate, check outside the code, not judged), each with its verdict, source and evidence. It loads nothing from the network. |
 | `asvs-L1.md` | The same report in Markdown, plus the candidates for new evaluators. |
 | `asvs-L1.json` | Every requirement with its verdict, source, evidence and findings, for tools. |
 | `evidence.json` | What the evaluators found, before any judgment. |

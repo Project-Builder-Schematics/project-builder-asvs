@@ -37,6 +37,7 @@ test("flags importing an eval sandbox library, whose sandbox is escapable", asyn
     ["V1.3.2", "error", "a.ts", 2],
     ["V1.3.2", "error", "a.ts", 3],
   ]);
+  expect(result?.items[0]?.message).toStartWith("Loads notevil here,");
 });
 
 test("passes code without dynamic execution", async () => {
