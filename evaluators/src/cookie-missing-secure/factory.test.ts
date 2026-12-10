@@ -40,3 +40,27 @@ test("passes secure prefixed cookies, options from a const, and options it canno
   });
   expect(result?.items).toEqual([]);
 });
+
+test("flags cookies set from the browser without secure", async () => {
+  const { result } = await run({
+    "a.ts": [
+      "this.cookieService.put('token', auth.token, { expires })",
+      "this.cookieService.put('token', data.token)",
+      "Cookies.set('theme', 'dark', { secure: false })",
+      "this.cookies.set('token', t, 7, '/', undefined, false)",
+      "document.cookie = 'token=' + t + '; path=/'",
+      "document.cookie = `lang=${lang}; Secure`",
+      "this.cookieService.put('token', t, { secure: true })",
+      "this.cookieService.set('token', t, 7, '/', undefined, true)",
+      "settings.set('token', t)",
+      "document.cookie = header",
+    ].join("\n") + "\n",
+  });
+  expect(lines(result?.items)).toEqual([
+    ["V3.3.1", "error", "a.ts", 1],
+    ["V3.3.1", "error", "a.ts", 2],
+    ["V3.3.1", "error", "a.ts", 3],
+    ["V3.3.1", "error", "a.ts", 4],
+    ["V3.3.1", "error", "a.ts", 5],
+  ]);
+});

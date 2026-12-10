@@ -5,6 +5,7 @@
 - A judgment in `judgments.json` can name the evaluator `status` it judged, copied from `evidence.json`. When the status has changed since, for example when a fix turns a `fail` into a `pass`, the report leaves the judgment out, so the evaluators' result stands, and marks the requirement as a stale judgment: a callout in the HTML report and a Stale judgments list in the Markdown report. A judgment without `status` is applied as before. The asvs-evaluate skill writes `status` for every judgment.
 - The report marks a judgment's citation of a file that the `include` and `exclude` globs of `asvs.config.json` leave out of scope: `outside the configured scope` in the HTML and Markdown reports, and an `outOfScope` list in `asvs-L<level>.json`. The skill asks the agent to cite such a file only when the code in scope depends on it.
 - The asvs-evaluate skill says what a dismissal reason must show, that the code does not violate the requirement, and that low impact, a limited purpose or a hard-to-reach path is not a reason to dismiss a finding.
+- `cookie-missing-secure` (V3.3.1) checks cookies set from browser code: `put` and `set` on a cookie store such as ngx-cookie, ngx-cookie-service or js-cookie (including ngx-cookie-service's positional `secure` argument), and `document.cookie` assignments written as text. Each one without Secure is a `fail`. HttpOnly is not checked there, since a script cannot set it.
 
 ## 0.7.1
 
