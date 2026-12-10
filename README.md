@@ -83,7 +83,7 @@ Then ask the agent to "grade this project against OWASP ASVS level 1". The skill
 
 1. Agree the scope with you and write `asvs.config.json`, unless the file exists.
 2. Run `builder execute --fetch @pbuilder/asvs:evidence` to collect the evaluators' findings.
-3. Judge every requirement the evaluators leave open by reading the code, and write its verdicts to `reports/asvs/judgments.json`.
+3. Judge every requirement the evaluators leave open by reading the code, and write its verdicts to `reports/asvs/judgments.json`. On a later run it keeps each judgment whose evaluator status and cited files have not changed, and judges only the rest, so unchanged code keeps its verdicts.
 4. Run `builder execute --fetch @pbuilder/asvs:report`, which combines both into the report.
 
 The agent never runs the application, installs its dependencies or sends its code anywhere. Its steps and rules are in [`skills/asvs-evaluate/SKILL.md`](skills/asvs-evaluate/SKILL.md).
