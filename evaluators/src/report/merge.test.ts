@@ -35,6 +35,14 @@ test("a CLI pass stays the CLI's unless the agent cites a violation", () => {
   });
 });
 
+test("a CLI pass becomes the agent's not-applicable when the code has no such feature", () => {
+  const report = merge(evidence, { "V11.4.1": judged("not-applicable", { rationale: "no hashing in scope" }), "V1.3.2": judged("cannot-determine") }, "shop");
+  expect(byId(report, "V11.4.1")).toMatchObject({
+    status: "pass", verdict: "not-applicable", source: "llm", confidence: "high", rationale: "no hashing in scope",
+  });
+  expect(byId(report, "V1.3.2")).toMatchObject({ verdict: "pass", source: "cli" });
+});
+
 test("review and uncovered take the agent's verdict, and one with none is not-judged", () => {
   const report = merge(evidence, { "V3.4.2": judged("pass"), "V6.2.1": judged("not-applicable") }, "shop");
   expect(byId(report, "V3.4.2")).toMatchObject({ status: "review", verdict: "pass", source: "llm", evidence: ["a.ts:1 - why"] });

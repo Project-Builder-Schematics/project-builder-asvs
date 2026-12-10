@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- An agent's `not-applicable` now replaces an evaluator `pass`, as `fail` already did. An evaluator also passes when the scope has no code of its kind, such as no XML parsing or no cookies, so its `pass` overstated what was checked. The asvs-evaluate skill tells the agent to judge `not-applicable` in that case and to say what it looked for.
+
 ## 0.9.2
 
 - Accepts `@pbuilder/sdk` 0.38 as the peer dependency (`>=0.35.0 <0.39.0`). The package is built and tested against 0.38.0.

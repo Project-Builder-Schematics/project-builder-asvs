@@ -3,7 +3,9 @@
 //   CLI fail            stays the CLI's while a finding is left; the agent's verdict once it
 //                       dismisses every finding, each dismissal with its reason
 //   CLI error           stays the CLI's; a judgment adds only its notes
-//   CLI pass            stays the CLI's, unless the agent cites a violation: then the agent's fail
+//   CLI pass            stays the CLI's, unless the agent cites a violation or finds no such
+//                       feature: then the agent's fail or not-applicable, since a pass with no
+//                       code to check would overstate what the evaluators read
 //   review, uncovered, not-scanned   the agent's verdict, or not-judged when it gave none
 // A judgment that names the evaluator status it judged, and that status has changed since, is
 // stale: it is left out, so the evaluators' result stands, and the report lists it.
@@ -97,7 +99,7 @@ export const merge = (evidence: Evidence, judgments: Record<string, Judgment>, t
       case "error":
         return { ...r, verdict: r.status, source: "cli", ...notes, ...stale };
       case "pass":
-        return j?.verdict === "fail" ? judgedBy(r, j, isOutside) : { ...r, verdict: "pass", source: "cli", ...notes, ...stale };
+        return j?.verdict === "fail" || j?.verdict === "not-applicable" ? judgedBy(r, j, isOutside) : { ...r, verdict: "pass", source: "cli", ...notes, ...stale };
       default:
         return j ? judgedBy(r, j, isOutside) : { ...r, verdict: "not-judged", source: null, ...stale };
     }
