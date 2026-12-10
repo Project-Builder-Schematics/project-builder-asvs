@@ -88,7 +88,7 @@ Then ask the agent to "grade this project against OWASP ASVS level 1". The skill
 
 The agent never runs the application, installs its dependencies or sends its code anywhere. Its steps and rules are in [`skills/asvs-evaluate/SKILL.md`](skills/asvs-evaluate/SKILL.md).
 
-You can also write `judgments.json` yourself or with another tool. Its format is in the skill, under Step 3.
+You can also write `judgments.json` yourself or with another tool. Its format is in the skill, under Step 3. A judgment that names the evaluator `status` it judged is left out once that status changes, so a fix shows up in the next report without editing the file.
 
 ## Use in CI
 

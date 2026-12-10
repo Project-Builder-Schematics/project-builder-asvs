@@ -17,6 +17,7 @@ export type Requirement = {
   findings?: Finding[];
   notes?: string | null;
   dismissed?: Dismissal[];
+  stale?: string;
 };
 export type Report = {
   standard?: string;
@@ -102,6 +103,9 @@ function evidence(r: Requirement): string {
 <details class="zone"><summary>Offline and tooling code (by path) <b>${offline.length}</b></summary>${list(offline.map(findingItem))}</details>`;
 }
 
+const staleNote = (r: Requirement) =>
+  `Judged when the evaluators said ${r.stale}; they now say ${r.status}. The evaluators' result stands until it is judged again.`;
+
 const dismissalRef = (d: Dismissal) => (d.line === undefined ? d.file : `${d.file}:${d.line}`);
 const plural = (n: number) => `${n} finding${n === 1 ? "" : "s"}`;
 
@@ -123,6 +127,7 @@ function requirement(r: Requirement, description: string | undefined): string {
   }${r.chapter ? `<span class="chapter">${esc(r.chapter)}</span>` : ""}</div>
 ${description ? `<p class="desc">${esc(description)}</p>` : ""}
 ${r.notes ? `<p class="callout"><b>Agent note</b> ${esc(r.notes)}</p>` : ""}
+${r.stale ? `<p class="callout"><b>Stale judgment</b> ${esc(staleNote(r))}</p>` : ""}
 ${evidence(r)}
 ${dismissedList(r)}
 ${why ? `<details><summary>Rationale</summary><p>${esc(why)}</p></details>` : ""}
@@ -229,6 +234,11 @@ export function markdown(report: Report, descriptions: Map<string, string>): str
     for (const r of dismissed) {
       lines.push(...r.dismissed!.map((d) => `- ${r.id} \`${cell(dismissalRef(d))}\` (${plural(d.findings.length)}): ${cell(d.reason)}`));
     }
+  }
+  const stale = reqs.filter((r) => r.stale);
+  if (stale.length) {
+    lines.push("", "## Stale judgments", "", "Judgments of an evaluator result that has changed since. Run the agent skill again to judge them.", "");
+    lines.push(...stale.map((r) => `- ${r.id}: ${cell(staleNote(r))}`));
   }
   return `${lines.join("\n")}\n`;
 }

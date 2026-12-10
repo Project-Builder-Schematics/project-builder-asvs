@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- A judgment in `judgments.json` can name the evaluator `status` it judged, copied from `evidence.json`. When the status has changed since, for example when a fix turns a `fail` into a `pass`, the report leaves the judgment out, so the evaluators' result stands, and marks the requirement as a stale judgment: a callout in the HTML report and a Stale judgments list in the Markdown report. A judgment without `status` is applied as before. The asvs-evaluate skill writes `status` for every judgment.
+
 ## 0.7.1
 
 - The report puts a requirement that is `not-judged` and has no evaluator finding in a new group, Not judged, apart from Investigate. Investigate keeps the requirements with evidence to look at: a `review` warning, an `error`, or a `not-judged` requirement with findings.

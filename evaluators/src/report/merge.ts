@@ -5,13 +5,17 @@
 //   CLI error           stays the CLI's; a judgment adds only its notes
 //   CLI pass            stays the CLI's, unless the agent cites a violation: then the agent's fail
 //   review, uncovered, not-scanned   the agent's verdict, or not-judged when it gave none
+// A judgment that names the evaluator status it judged, and that status has changed since, is
+// stale: it is left out, so the evaluators' result stands, and the report lists it.
 import type { Dismissal, Finding, Report, Requirement } from "./render.ts";
 
 const VERDICTS = ["fail", "pass", "not-applicable", "cannot-determine"];
 const CONFIDENCES = ["high", "medium", "low"];
+const STATUSES = ["fail", "review", "pass", "error", "not-scanned", "uncovered"];
 
 export type Judgment = {
   verdict: string;
+  status?: string;
   confidence?: string;
   evidence?: string[];
   rationale?: string;
@@ -23,6 +27,7 @@ export type Evidence = Omit<Report, "verdictTotals" | "target"> & { requirements
 const check = (id: string, j: Judgment, ids: Set<string>, level: unknown) => {
   if (!ids.has(id)) throw new Error(`${id} is not a level ${level} requirement`);
   if (!VERDICTS.includes(j?.verdict)) throw new Error(`${id}: verdict must be one of ${VERDICTS.join(", ")}`);
+  if (j.status !== undefined && !STATUSES.includes(j.status)) throw new Error(`${id}: status must be one of ${STATUSES.join(", ")}`);
   if (j.confidence !== undefined && !CONFIDENCES.includes(j.confidence)) {
     throw new Error(`${id}: confidence must be one of ${CONFIDENCES.join(", ")}`);
   }
@@ -68,7 +73,9 @@ export const merge = (evidence: Evidence, judgments: Record<string, Judgment>, t
   for (const [id, j] of Object.entries(judgments)) check(id, j, ids, evidence.level);
 
   const requirements = evidence.requirements.map((r): Requirement => {
-    const j = judgments[r.id];
+    const current = judgments[r.id];
+    const stale = current?.status !== undefined && current.status !== r.status ? { stale: current.status } : {};
+    const j = "stale" in stale ? undefined : current;
     const notes = j?.notes ? { notes: j.notes } : {};
     const dismissed = j ? dismiss(r, j) : [];
     if (dismissed.length) {
@@ -80,11 +87,11 @@ export const merge = (evidence: Evidence, judgments: Record<string, Judgment>, t
     switch (r.status) {
       case "fail":
       case "error":
-        return { ...r, verdict: r.status, source: "cli", ...notes };
+        return { ...r, verdict: r.status, source: "cli", ...notes, ...stale };
       case "pass":
-        return j?.verdict === "fail" ? judgedBy(r, j) : { ...r, verdict: "pass", source: "cli", ...notes };
+        return j?.verdict === "fail" ? judgedBy(r, j) : { ...r, verdict: "pass", source: "cli", ...notes, ...stale };
       default:
-        return j ? judgedBy(r, j) : { ...r, verdict: "not-judged", source: null };
+        return j ? judgedBy(r, j) : { ...r, verdict: "not-judged", source: null, ...stale };
     }
   });
 
