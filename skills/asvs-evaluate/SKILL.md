@@ -67,7 +67,7 @@ It writes `<output>/evidence.json`: `coverage` (requirements the evaluators cove
 
 | status | meaning | your job |
 |---|---|---|
-| `fail` | an evaluator found an error | final. Read each finding, and add a note when some look like false positives or sit in code no request reaches, such as migrations or scripts |
+| `fail` | an evaluator found an error | check each finding and dismiss the ones that do not violate the requirement (Step 3); the requirement stays `fail` while any finding is left |
 | `pass` | every evaluator covering it ran and found nothing | read the code for it: an evaluator checks only the patterns it knows |
 | `review` | only warnings: the evaluator needs context it cannot see | judge it, citing the findings |
 | `error` | an evaluator could not run | report it; do not judge in its place |
@@ -81,6 +81,8 @@ You may also judge first and run the evidence afterwards, for example when you w
 ## Step 3: Judgment
 
 For each `pass`, `review`, `not-scanned` and `uncovered` requirement, read the requirement text and look for the code that implements or violates it. Work chapter by chapter so related code is read once.
+
+When `<output>/judgments.json` exists from an earlier run, keep the judgments that still hold and judge only the rest. Keep a judgment when its `status` equals the requirement's `status` in the new `evidence.json` and none of the files it cites changed since `judgments.json` was written. `find . -newer <output>/judgments.json -type f -not -path '*/node_modules/*' -not -path '*/.git/*'` lists the changed files. Judge again a requirement that has no judgment, a judgment without `status`, a different `status` or a cited file that changed. A borderline requirement judged from scratch can get a different verdict on each run, so reuse keeps the verdicts of unchanged code stable. Judge every requirement again only when the user asks for it, and tell the user how many judgments you kept and how many you judged again.
 
 Give one verdict:
 
