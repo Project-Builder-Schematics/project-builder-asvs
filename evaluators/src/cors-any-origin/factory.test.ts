@@ -28,3 +28,14 @@ test("follows an origin held in a const", async () => {
   const { result } = await run({ "server.ts": "const allowAll = true\napp.use(cors({ origin: allowAll }))\n" });
   expect(result?.items.map((f) => [f.severity, f.range?.start.line])).toEqual([["error", 2]]);
 });
+
+test("scans only the files asvs.config.json keeps in scope, as the report does", async () => {
+  const wildcard = "app.use(cors())\n";
+  const { result } = await run({
+    "asvs.config.json": JSON.stringify({ include: ["src/**", "test/**"], exclude: ["test/**"] }),
+    "src/server.ts": wildcard,
+    "test/server.ts": wildcard,
+    "scripts/dev.ts": wildcard,
+  });
+  expect(result?.items.map((f) => f.path)).toEqual(["src/server.ts"]);
+});

@@ -98,7 +98,7 @@ To fail a build on what the evaluators find, run them with `builder validate`:
 builder validate --fetch @pbuilder/asvs --exclude='test/**'
 ```
 
-It exits 0 when no finding is an error and 6 when one is, and prints each finding with its ASVS requirement in `rule`. Add `--output=json` for machine-readable output. `validate` does not read `asvs.config.json`: give the scope with `--include` and `--exclude`, one glob per flag, repeated as needed.
+It exits 0 when no finding is an error and 6 when one is, and prints each finding with its ASVS requirement in `rule`. Add `--output=json` for machine-readable output. The evaluators read the `include` and `exclude` globs of `asvs.config.json` at the project root, so `validate` checks the same files as the report. `--include` and `--exclude` narrow that scope further for one run, one glob per flag. `validate` does not use the file's `level`: it reports every finding the evaluators make.
 
 To keep the HTML report as a build artifact, run `builder execute --fetch @pbuilder/asvs:report` in the same job and upload `reports/asvs/`.
 

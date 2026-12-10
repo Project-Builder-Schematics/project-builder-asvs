@@ -43,3 +43,12 @@ test("flags unescaped template output and disabled autoescape, not includes or e
     ["V3.2.2", "error", "views/b.hbs", 2],
   ]);
 });
+
+test("leaves out templates asvs.config.json excludes", async () => {
+  const { result } = await run({
+    "asvs.config.json": JSON.stringify({ exclude: ["fixtures/**"] }),
+    "views/a.ejs": "<%- body %>\n",
+    "fixtures/b.ejs": "<%- body %>\n",
+  });
+  expect(result?.items.map((f) => f.path)).toEqual(["views/a.ejs"]);
+});

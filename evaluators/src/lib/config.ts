@@ -36,6 +36,15 @@ export const readConfig = async (path: string, extra: { include: string; exclude
   };
 };
 
+// A glob as a regular expression over a project path: `*` matches within one folder, `**`
+// across folders and `?` one character.
+export const globRegExp = (glob: string) =>
+  new RegExp(
+    `^${glob
+      .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+      .replace(/\*\*\/|\*\*|\*|\?/g, (t) => ({ "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]" })[t]!)}$`,
+  );
+
 // create() renders its template with {= =} delimiters, so a literal "{=" in the content is
 // written through a template action that prints it.
 const literal = (content: string) => content.replaceAll("{=", '{= "{=" =}');

@@ -2,6 +2,7 @@ import { DialectParseError, glob } from "@pbuilder/sdk/commons";
 import * as react from "@pbuilder/sdk/react";
 import * as ts from "@pbuilder/sdk/typescript";
 import type { Node, SourceFile } from "ts-morph";
+import { globRegExp, readConfig } from "./config.ts";
 
 // Third-party, generated and bundled code (front-end `assets/` folders hold bundled
 // libraries): findings there are not the project's to fix.
@@ -20,9 +21,22 @@ type Verdict = Pick<Finding, "severity" | "message"> | undefined;
 
 export type Source = { path: string; content: string };
 
+// The scope of the project's asvs.config.json, so that `builder validate` reads the files the
+// report does. The report's evidence run also passes that scope to the engine; applying it
+// again here changes nothing.
+const scope = async () => {
+  const config = await readConfig("asvs.config.json", { include: "", exclude: "" });
+  const include = config.include.map(globRegExp);
+  return {
+    ignore: [...IGNORED, ...config.exclude],
+    keep: <T extends { path: string }>(files: T[]) => (include.length ? files.filter((f) => include.some((re) => re.test(f.path))) : files),
+  };
+};
+
 export const sources = async (pattern: string): Promise<Source[]> => {
+  const { ignore, keep } = await scope();
   const files: Source[] = [];
-  for (const file of await glob(pattern, { ignore: IGNORED })) {
+  for (const file of keep(await glob(pattern, { ignore }))) {
     const content = await file.read();
     if (content !== undefined) files.push({ path: file.path, content });
   }
@@ -38,13 +52,15 @@ export const at = (rule: string, path: string, verdict: NonNullable<Verdict>, li
 
 type Code = Awaited<ReturnType<typeof ts.glob>>[number] | Awaited<ReturnType<typeof react.glob>>[number];
 
-// Every source file, ordered by path: the TypeScript dialect opens .ts and .js files, the
+// Every source file in scope, ordered by path: the TypeScript dialect opens .ts and .js files, the
 // React dialect .tsx and .jsx.
-export const code = async (): Promise<Code[]> =>
-  [
-    ...await ts.glob("**/*.{ts,mts,cts,js,mjs,cjs}", { ignore: IGNORED }),
-    ...await react.glob("**/*.{tsx,jsx}", { ignore: IGNORED }),
-  ].sort((a, b) => (a.path < b.path ? -1 : 1));
+export const code = async (): Promise<Code[]> => {
+  const { ignore, keep } = await scope();
+  return keep([
+    ...await ts.glob("**/*.{ts,mts,cts,js,mjs,cjs}", { ignore }),
+    ...await react.glob("**/*.{tsx,jsx}", { ignore }),
+  ]).sort((a, b) => (a.path < b.path ? -1 : 1));
+};
 
 // The dialects refuse a file with a syntax error; it is skipped and the others are still read.
 const parsed = async <T>(read: () => Promise<T>): Promise<T | undefined> => {
