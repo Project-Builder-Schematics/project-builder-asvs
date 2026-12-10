@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Accepts `@pbuilder/sdk` 0.35, 0.36 and 0.37 as the peer dependency (`>=0.35.0 <0.38.0`). Before, `^0.35.0` allowed only 0.35.x, so npm reported a peer conflict next to SDK 0.36 or 0.37. The package is built and tested against 0.37.2.
+
 ## 0.9.0
 
 - The evaluators read the `include` and `exclude` globs of `asvs.config.json` at the project root. `builder validate @pbuilder/asvs` now checks the same files as `report` without repeating the globs as flags. On OWASP Juice Shop v20.5.0, `validate` and the report's evidence now list the same 44 findings. In a project with an `asvs.config.json`, `validate` can therefore report fewer findings than before. An invalid `asvs.config.json` now makes the evaluators fail, as it already made `report` fail.
